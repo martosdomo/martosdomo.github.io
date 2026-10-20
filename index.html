@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brave Enough – vinyl előrendelés | biankahaidu</title>
+<meta name="description" content="A Brave Enough bakeliten: 50 kézzel számozott példány, ajándék analóg fotókkal. Foglalni november 22-ig lehet.">
+<meta property="og:title" content="Brave Enough – egy év után bakeliten">
+<meta property="og:description" content="50 kézzel számozott példány, ajándék analóg fotókkal. Foglalni november 22-ig lehet.">
+<meta property="og:image" content="img/cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@1&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+
+<script>
+/* ==========================================================
+   BEÁLLÍTÁSOK – ezeket kell kitölteni / frissíteni
+   ========================================================== */
+const CONFIG = {
+  formProvider: "web3forms",        // "web3forms" (havi 250 ingyenes beküldés) vagy "formspree" (havi 50)
+  web3formsKey: "c064dad6-d352-477b-88a7-2b9c7f419af7",                 // web3forms.com → email megadása → a kapott Access Key
+  formspreeId: "xvkzjzay",          // formspree.io → New form → az azonosító a /f/ után
+  formSubject: "Új vinyl-előrendelés", // a foglalási emailek tárgya
+  revolutUser: "martosd",    // revolut.me/<ez> (a @ nélkül)
+  iban: "HU46117730540127238700000000",  // a bankszámlaszám IBAN formátumban
+  beneficiary: "Martos Domonkos",
+  contactEmail: "info@biankahaidu.com",
+  listenMode: "embed",              // "link" = gomb a Bandcamp-oldalra, "embed" = beágyazott lejátszó, "off" = nincs
+  bandcampUrl: "https://biankahaidu.bandcamp.com/album/brave-enough",  // a Brave Enough Bandcamp-oldala (link módhoz)
+  bandcampAlbumId: "3819530810",            // a Bandcamp albumazonosítója (embed módhoz; a Share / Embed kódban: album=XXXXXXX)
+  price: 10000,                     // támogatás / lemez most
+  laterPrice: 12000,                // későbbi ár
+  foxpostFee: 1900,                 // Foxpost automatába
+  homeDeliveryFee: 2700,            // Foxpost házhozszállítás
+  totalCopies: 50,
+  reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások
+  maxPerOrder: 3,
+  deadline: "2026-11-22"            // ezen a napon éjfélig lehet foglalni
+};
+</script>
+
+<style>
+  :root {
+    --linen: #faebcf;
+    --paper: #f6eedf;
+    --umber: #2b1c10;
+    --bark: #6b4a2e;
+    --gold: #c3863a;
+    --amber: #d98a1c;
+    --rule: #cdb895;
+    /* az IM Fell English-ben nincs ő és ű, ezért csak a főcímhez használjuk; minden más címsor EB Garamond */
+    --title: "IM Fell English", "EB Garamond", Georgia, serif;
+    --display: "EB Garamond", "Iowan Old Style", Georgia, serif;
+    --body: "Karla", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--linen);
+    color: var(--umber);
+    font: 400 18px/1.6 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* halvány háttérfotó az egész oldal mögött (a galéria és a lábléc sötét háttere eltakarja);
+     csak a galériáig látszik, addig görgetve a kép tetejétől az aljáig csúszik (--bg-y, lent a szkriptben) */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: url("img/page_bg.jpg") center var(--bg-y, 0%) / cover no-repeat;
+    opacity: .16; filter: sepia(.6) saturate(.7);
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .measure { max-width: 36rem; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 0; }
+  h2 { font-size: clamp(2.1rem, 4.6vw, 3.1rem); margin-bottom: 1.4rem; }
+  h3 { font-size: 1.6rem; margin-bottom: 1rem; }
+  p { margin: 0 0 1rem; }
+  .muted { color: var(--bark); }
+  .placeholder {
+    border-left: 2px solid var(--gold);
+    padding: .2rem 0 .2rem 1.1rem;
+    color: var(--bark); font-style: italic;
+  }
+
+  .btn {
+    display: inline-block; background: var(--umber); color: var(--paper);
+    font: 700 1rem/1 var(--body); letter-spacing: .01em;
+    padding: 19px 30px; border-radius: 3px; border: 0; cursor: pointer;
+    text-decoration: none; transition: background .2s;
+  }
+  .btn:hover { background: #4a3019; }
+  .btn[disabled] { opacity: .55; cursor: progress; }
+
+  /* ---------- HERO: borító balra, szöveg jobbra ---------- */
+  .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 48px 0; }
+  .hero .wrap { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
+  .hero .cover { width: min(100%, calc(100vh - 96px)); width: min(100%, calc(100svh - 96px)); justify-self: end; box-shadow: 0 28px 50px -24px rgba(43,28,16,.6); }
+  .hero h1 {
+    font-family: var(--title);
+    font-style: italic; font-size: clamp(3.2rem, 7vw, 6.2rem);
+    line-height: .95; letter-spacing: -.01em; margin-bottom: 1.2rem;
+  }
+  .hero .by { font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.6rem); margin-bottom: 1.4rem; }
+  .hero .sub { color: var(--bark); max-width: 30rem; margin: 0 0 1rem; }
+  .hero .sub + .avail { margin-top: 1.4rem; }
+  .hero .avail { margin: 0 0 1.4rem; }
+  .countdown { margin: 0 0 2rem; }
+  .cd-label { margin: 0 0 .6rem; color: var(--bark); }
+  .cd-units { display: flex; gap: 10px; }
+  .cd-units div {
+    min-width: 4.2rem; padding: 10px 6px 8px; text-align: center;
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .cd-units b { display: block; font: 700 1.9rem/1 var(--body); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .cd-units span { display: block; margin-top: 4px; font-size: .78rem; color: var(--bark); text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ---------- A PROJEKTRŐL ---------- */
+  .about { padding: 32px 0; }
+  /* három hasáb, hogy egy képernyőn elférjen; keskeny kijelzőn magától kevesebb lesz */
+  .about-text { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 48px; }
+  .about-text > div { display: flex; flex-direction: column; }
+  .about-cta { align-self: flex-start; margin-top: 1rem; margin-bottom: 1.4rem; }
+
+  .listen { margin: 0; }
+  /* a Bandcamp nagy lejátszója: négyzetes borító + 142 px vezérlősáv */
+  .listen iframe { display: block; width: 300px; max-width: 100%; height: 442px; border: 0; }
+  .listen a {
+    display: inline-flex; align-items: center; gap: 12px; font-weight: 700; font-size: .95rem;
+    text-decoration: none; padding: 9px 18px 9px 10px; border: 1px solid var(--rule); border-radius: 999px;
+    transition: border-color .2s, background .2s;
+  }
+  .listen a:hover { border-color: var(--umber); background: var(--paper); }
+  .listen .play { width: 28px; height: 28px; border-radius: 50%; background: var(--umber); position: relative; flex: none; }
+  .listen .play::after {
+    content: ""; position: absolute; left: 11px; top: 8px;
+    border-left: 9px solid var(--paper); border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+  }
+
+  /* ---------- LEMEZBEMUTATÓ ---------- */
+  .gallery {
+    background: var(--umber); color: var(--paper); padding: 28px 0;
+    min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center; gap: 20px;
+    /* a dia szélessége: amennyi kifér a fejléc alatt egy képernyőn (3:2 arány) */
+    --sw: min(86vw, calc((100vh - 150px) * 1.5), 1500px);
+    --sw: min(86vw, calc((100svh - 150px) * 1.5), 1500px); --gap: 16px;
+  }
+  .gallery .head { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+  .gallery > .wrap { width: 100%; }
+  .gallery h2 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+  .gallery .head p { color: #cdb895; margin: 2px 0 0; font-size: .95rem; }
+  .slider { position: relative; overflow: hidden; width: 100%; }
+  .slides { display: flex; gap: var(--gap); transition: transform .7s cubic-bezier(.3,.7,.2,1); }
+  .slides > * {
+    flex: 0 0 var(--sw); width: var(--sw); aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px;
+    opacity: .35; transform: scale(.94); transition: opacity .7s, transform .7s; cursor: pointer;
+  }
+  .slides > .active { opacity: 1; transform: none; cursor: default; }
+  .slides .video { position: relative; background: #000; overflow: hidden; }
+  .slides .video iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .slides .video:not(.active) iframe { pointer-events: none; }
+  /* bélyegkép a videó fölött, amíg nem az a középső dia – így az eredeti és a másolatok egyformán néznek ki */
+  .slides .video .poster {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    pointer-events: none; transition: opacity .4s;
+  }
+  .slides .video.active:not([aria-hidden]) .poster { opacity: 0; }
+  .slides.jump, .slides.jump > * { transition: none; }
+  .controls { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .controls button {
+    width: 40px; height: 40px; border: 1px solid #5a412a; border-radius: 3px;
+    background: none; color: var(--paper); font-size: 1.3rem; cursor: pointer;
+  }
+  .controls button:hover { border-color: var(--gold); color: var(--gold); }
+  .controls .count { margin-right: 12px; color: #cdb895; }
+
+  /* ---------- FOGLALÁS ---------- */
+  /* a galéria alatti részek sima hátteret kapnak, ez eltakarja a háttérfotót */
+  .support { padding: 112px 0; background: var(--linen); }
+  .support-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: start; }
+  .support-grid > * { min-width: 0; }
+  .mockup-wrap { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; }
+  .price { font-weight: 700; font-size: clamp(2.6rem, 5vw, 3.4rem); letter-spacing: -.02em; line-height: 1; margin: 0 0 .7rem; }
+  .price .was { font-size: .5em; font-weight: 500; color: var(--bark); letter-spacing: 0; margin-left: .25em; text-decoration-thickness: 2px; }
+  .price-note { color: var(--bark); margin-bottom: 2rem; }
+  .perks { list-style: none; padding: 0; margin: 0 0 2.4rem; }
+  .perks li { padding: 0 0 .7rem 1.6rem; position: relative; }
+  .perks li::before {
+    content: ""; position: absolute; left: 0; top: .6em; width: .45em; height: .45em; border-radius: 50%;
+    background: var(--umber);
+  }
+
+  .copies { margin: 0 0 2.6rem; }
+  .copies .tally { display: grid; grid-template-columns: repeat(25, 1fr); gap: 5px; margin: .8rem 0; max-width: 440px; }
+  .copies .tally span { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--bark); }
+  /* kitöltött kör = még elérhető példány */
+  .copies .tally span.left { background: radial-gradient(circle, var(--umber) 0 22%, var(--amber) 26%); border-color: var(--amber); }
+  .copies p { margin: 0; }
+
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 2.6rem; }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; padding: .9rem 0; border-top: 1px solid var(--rule); }
+  .steps li:last-child { border-bottom: 1px solid var(--rule); }
+  .steps li::before { content: counter(step); font-weight: 700; color: var(--gold); }
+
+  .card { background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 32px; }
+  .field { margin: 0 0 20px; }
+  .field label, .field legend { display: block; font-weight: 700; font-size: .95rem; margin: 0 0 6px; }
+  .field input[type=text], .field input[type=email], .field input[type=tel], .field select, .field textarea {
+    width: 100%; font: inherit; font-size: 1rem; color: var(--umber); background: #fffaf1;
+    border: 1px solid var(--rule); border-radius: 3px; padding: 12px 14px;
+  }
+  .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline-offset: 0; border-color: var(--gold); }
+  fieldset.field { border: 0; padding: 0; }
+  fieldset legend { padding: 0; }
+  .option {
+    display: flex; align-items: center; gap: 12px; padding: 14px; margin: 0 0 8px;
+    border: 1px solid var(--rule); border-radius: 3px; background: #fffaf1; cursor: pointer; font-weight: 400 !important;
+  }
+  .option:has(input:checked) { border-color: var(--umber); box-shadow: inset 0 0 0 1px var(--umber); }
+  .option input { accent-color: var(--umber); margin: 0; }
+  .option .cost { margin-left: auto; color: var(--bark); white-space: nowrap; }
+  .hidden { display: none !important; }
+  .addr { display: grid; grid-template-columns: 9rem 1fr; gap: 8px; margin-bottom: 8px; }
+  .field .opt { font-weight: 400; color: var(--bark); }
+  .check { display: flex !important; align-items: center; gap: 10px; font-weight: 400 !important; cursor: pointer; }
+  .check input { accent-color: var(--umber); margin: 0; flex: none; }
+  .consent .check { align-items: flex-start; margin: 0 0 10px; font-size: .95rem; line-height: 1.45; }
+  .consent .check input { margin-top: .2em; }
+  .ship { border: 0; padding: 0; margin: 14px 0 0; }
+  .ship legend { font-weight: 700; font-size: .95rem; margin: 0 0 6px; padding: 0; }
+  .fp-finder { display: block; width: 100%; height: min(680px, 85vh); border: 1px solid var(--rule); border-radius: 3px; background: #fff; }
+  .fp-picked { margin: 10px 0 0; padding: 10px 14px; background: #fffaf1; border: 1px solid var(--umber); border-radius: 3px; font-size: .95rem; }
+  .fp-picked strong { display: block; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--rule); padding-top: 18px; margin: 8px 0 22px; }
+  .total strong { font-weight: 700; font-size: 1.6rem; letter-spacing: -.01em; }
+  .card .btn { width: 100%; }
+  .fine { font-size: .88rem; color: var(--bark); margin: 16px 0 0; }
+  .error { color: #9b2f17; font-size: .95rem; margin: 12px 0 0; }
+
+  .pay-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .pay-row > span:first-child { color: var(--bark); font-size: .95rem; }
+  .pay-row code { font: 700 1rem var(--body); word-break: break-all; }
+  .copy { font: 500 .85rem var(--body); background: none; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 10px; cursor: pointer; color: var(--umber); margin-left: 8px; }
+  .or { text-align: center; color: var(--bark); margin: 18px 0 4px; }
+
+  /* ---------- GYIK ---------- */
+  .faq { padding: 0 0 112px; }
+  .faq .wrap { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; }
+  .faq details { border-top: 1px solid var(--rule); padding: 18px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--rule); }
+  .faq summary { cursor: pointer; font-family: var(--display); font-size: 1.4rem; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-family: var(--body); color: var(--gold); }
+  .faq details[open] summary::after { content: "–"; }
+  .faq details p { margin: 10px 0 0; color: var(--bark); }
+
+  footer { background: var(--umber); color: #cdb895; padding: 56px 0; font-size: .95rem; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer p { margin: 0 0 .25rem; }
+  footer .logo { width: 180px; height: auto; margin: 0 0 18px; }
+  footer .links { display: flex; gap: 20px; flex-wrap: wrap; }
+  footer a { color: var(--paper); }
+  footer .legal { flex-basis: 100%; margin: 12px 0 0; font-size: .88rem; }
+
+  @media (max-width: 860px) {
+    .hero { min-height: 0; padding: 32px 0 72px; }
+    .hero .wrap { grid-template-columns: 1fr; gap: 32px; }
+    .hero .cover { width: 100%; justify-self: stretch; }
+    .faq .wrap, .support-grid { grid-template-columns: 1fr; gap: 24px; }
+    .support-grid { gap: 40px; }
+    .mockup-wrap { position: static; height: auto; }
+    .card { padding: 22px 18px; }
+    .support { padding: 72px 0; }
+    .gallery { padding: 32px 0; gap: 16px; --gap: 10px; }
+    .about { padding: 56px 0; }
+    .faq { padding-bottom: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .slides, .slides > * { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <img class="cover" src="img/cover.jpg" alt="A Brave Enough albumborítója" width="1000" height="1000">
+    <div>
+      <h1>Brave Enough</h1>
+      <p class="by">Limitált vinyl előrendelés</p>
+      <p class="sub">50 példány előrendelhető, ajándék számozott analóg zenekari fotókkal.</p>
+      <!-- <p class="sub">Gatefold kivitelt választottunk, a borító belső oldalán a dalszövegeket találjátok, Lázár Flóra csodálatos illusztrációival. Brown marbled vinyl lemez.</p> -->
+      <!-- <p class="avail"><strong id="heroLeft">Még 40 példány elérhető</strong></p> -->
+      <div class="countdown" id="countdown" role="timer" aria-label="Idő a foglalás végéig">
+        <p class="cd-label" id="cdLabel">December elején érkeznek meg a lemezek, november 22-ig előrendelhető:  </p>
+        <div class="cd-units" id="cdUnits">
+          <div><b id="cdD">--</b><span>nap</span></div>
+          <div><b id="cdH">--</b><span>óra</span></div>
+          <div><b id="cdM">--</b><span>perc</span></div>
+          <div><b id="cdS">--</b><span>mp</span></div>
+        </div>
+      </div>
+      <a class="btn" href="#foglalas">Előrendelem ✨</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ A PROJEKTRŐL ============ -->
+<section class="about">
+  <div class="wrap">
+    <!-- <h2>Egy éve jelent meg az első nagylemezünk</h2> -->
+    <div class="about-text">
+      <div>
+      <p>Nagy álmunk válik valóra azzal, hogy a <em>Brave Enough</em> című bemutatkozó nagylemezünk bakeliten is megjelenik! A gyártás már elindult, december elejére készülnek el a lemezek. Akkor lesz lehetőségetek személyes átvételre, de Foxposton is el tudjuk küldeni majd a rendelést. Köszönjük, ha támogattok minket a lemez előrendelésével!</p>
+      <p>A lemez eredetileg tavaly novemberben jelent meg, az eredeti grafikát (ami a CD borító is) Bianka készítette. A vinylen való megjelenést új borítóval ünnepeljük, aminek csodaszép grafikáját Lázár Flóra készítette el. A keze nyomán megelevenedtek a lemez szereplői: virágok, madarak, rókák és farkasok táncolnak az illusztrációkon. <a href="https://www.instagram.com/flora.jz/" target="_blank" rel="noopener">Nézzétek meg más munkáit is!</a></p>
+      </div>
+      <div>
+      <p>Minden előrendeléshez egy egyedi zenekari analóg fotót adunk ajándékba a debüt évünkből. Mindegyiket számozzuk (#01–#50), így egy teljesen egyedi példány lehet a tied! Maga a bakelit lemez márványozott barna színben készül el (lent találsz képet róla), így ebből sem lesz két megegyező darab.</p>
+      <p>A megjelenéshez egy bonus tracket is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal nem fog megjelenni a streaming platformokon…</p>
+      <a class="btn about-cta" href="#foglalas">Előrendelem 🤍</a>
+      </div>
+      <div class="about-side">
+        <div class="listen hidden" id="listen">
+          <a href="#" id="listenLink" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span>Hallgass bele a Bandcampen</a>
+          <iframe id="listenEmbed" class="hidden" title="Brave Enough – Bandcamp lejátszó" loading="lazy" seamless></iframe>
+        </div>
+      <p>Hallgass bele a lemezbe!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEMEZBEMUTATÓ ============ -->
+<section class="gallery">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>Egy éve találkoztunk veletek a lemezbemutatón</h2>
+        <!-- SZÖVEG: egy mondat a tavalyi lemezbemutatóról -->
+        <!-- <p>2025. november 22-én mutattuk be a lemezt egy csodálatos és katartikus koncerten az Akváriumban. </p> -->
+        <p>Az előrendelt lemezekbe egy-egy analóg fotót rejtünk, többek között erről a csodálatos estéről:)</p>
+      </div>
+      <div class="controls">
+        <span class="count" id="count" aria-live="polite">1 / 7</span>
+        <button class="prev" aria-label="Előző">‹</button>
+        <button class="next" aria-label="Következő">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="slider" id="slider" aria-roledescription="carousel" aria-label="Videó és fotók a tavalyi lemezbemutatóról">
+      <div class="slides" id="slides">
+        <div class="video">
+          <iframe src="https://www.youtube-nocookie.com/embed/NnsJy9gOoUk?enablejsapi=1&rel=0" title="biankahaidu – The Last Days (Akvárium Lokál)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <img class="poster" src="https://i.ytimg.com/vi/NnsJy9gOoUk/maxresdefault.jpg" alt="">
+        </div>
+        <img src="img/akva_1.jpg" alt="Lemezbemutató, 1. kép" loading="lazy">
+        <img src="img/akva_2.jpg" alt="Lemezbemutató, 2. kép" loading="lazy">
+        <img src="img/akva_3.jpg" alt="Lemezbemutató, 3. kép" loading="lazy">
+        <img src="img/akva_4.jpg" alt="Lemezbemutató, 4. kép" loading="lazy">
+        <!-- <img src="img/akva_5.jpg" alt="Lemezbemutató, 5. kép" loading="lazy"> -->
+        <img src="img/akva_6.jpg" alt="Lemezbemutató, 6. kép" loading="lazy">
+        <img src="img/akva_7.jpg" alt="Lemezbemutató, 7. kép" loading="lazy">
+      </div>
+  </div>
+</section>
+
+<!-- ============ FOGLALÁS ============ -->
+<section class="support" id="foglalas">
+  <div class="wrap support-grid">
+    <div class="mockup-wrap">
+      <img class="mockup" src="img/mockup.png" alt="A Brave Enough borítója és a borostyán színű lemez" width="760" height="512">
+    </div>
+
+    <div>
+      <!-- <h2>Előrendelés</h2> -->
+      <p class="price"><span data-price>10 000 Ft</span> <s class="was" data-later-price>12 000 Ft</s></p>
+      <p class="price-note">Kedvezményes, elővételes áron</p>
+
+      <ul class="perks">
+        <li><em>Brave Enough</em> gatefold, brown marbled 140 g vinyl</li>
+        <li>Ajándék számozott, analóg zenekari fotók (#01–#50), személyes köszönet</li>
+        <li>Átvétel személyesen Budapesten, vagy szállítás Foxposttal</li>
+      </ul>
+
+      <div class="copies">
+        <p><strong id="copiesLeft">Még 50 példány előrendelhető/strong></p>
+        <div class="tally" id="tally" aria-hidden="true"></div>
+        <p class="muted" id="deadlineText">November 22-ig</p>
+      </div>
+
+      <!-- <ol class="steps">
+        <li><span>Kitöltöd az alábbi űrlapot.</span></li>
+        <li><span>Elutalod a támogatást Revoluttal vagy banki átutalással.</span></li>
+        <li><span>Amint elkészül, átveszed a lemezt és a fotókat.</span></li>
+      </ol> -->
+
+      <!-- 1. lépés: adatok -->
+      <form class="card" id="orderForm" novalidate>
+        <h3>Adataid</h3>
+        <div class="field">
+          <label for="name">Név</label>
+          <input type="text" id="name" name="nev" required autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="email">Email cím</label>
+          <input type="email" id="email" name="email" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="phone" id="phoneLabel">Telefonszám <span class="opt">(nem kötelező)</span></label>
+          <input type="tel" id="phone" name="telefon" autocomplete="tel" placeholder="+36 30 123 4567">
+        </div>
+        <fieldset class="field">
+          <legend>Számlázási cím</legend>
+          <div class="addr">
+            <input type="text" name="szamlazasi_irsz" aria-label="Irányítószám" placeholder="Irányítószám" required autocomplete="billing postal-code" inputmode="numeric">
+            <input type="text" name="szamlazasi_telepules" aria-label="Település" placeholder="Település" required autocomplete="billing address-level2">
+          </div>
+          <input type="text" name="szamlazasi_cim" aria-label="Utca, házszám" placeholder="Utca, házszám, emelet, ajtó" required autocomplete="billing street-address">
+        </fieldset>
+        <div class="field">
+          <label for="qty">Darabszám</label>
+          <select id="qty" name="darab"></select>
+        </div>
+        <fieldset class="field">
+          <legend>Átvétel</legend>
+          <label class="option"><input type="radio" name="atvetel" value="Személyesen Budapesten" checked> Személyesen, Budapesten <span class="cost">ingyenes</span></label>
+          <label class="option"><input type="radio" name="atvetel" value="Foxpost automata"> Foxpost csomagautomata <span class="cost" data-foxpost-fee>+1 900 Ft</span></label>
+          <label class="option"><input type="radio" name="atvetel" value="Foxpost házhozszállítás"> Házhozszállítás (Foxpost) <span class="cost" data-home-fee>+2 700 Ft</span></label>
+        </fieldset>
+        <div class="field hidden" id="foxpostField">
+          <label id="foxpostLabel">Válaszd ki a Foxpost automatát</label>
+          <!-- a Foxpost hivatalos automatakeresője; kiválasztáskor üzenetben küldi vissza az automata adatait -->
+          <iframe class="fp-finder" id="foxpostFinder" title="Foxpost automatakereső" aria-labelledby="foxpostLabel"
+            data-src="https://cdn.foxpost.hu/apt-finder/v1/app/?lang=hu"></iframe>
+          <p class="fp-picked hidden" id="foxpostPicked" aria-live="polite"></p>
+          <input type="hidden" id="foxpost" name="foxpost_automata">
+        </div>
+        <div class="field hidden" id="homeField">
+          <label class="check"><input type="checkbox" id="sameAddr" checked> A szállítási cím megegyezik a számlázási címmel</label>
+          <fieldset class="ship hidden" id="shipAddr" disabled>
+            <legend>Szállítási cím</legend>
+            <div class="addr">
+              <input type="text" name="szallitasi_irsz" aria-label="Irányítószám" placeholder="Irányítószám" required autocomplete="shipping postal-code" inputmode="numeric">
+              <input type="text" name="szallitasi_telepules" aria-label="Település" placeholder="Település" required autocomplete="shipping address-level2">
+            </div>
+            <input type="text" name="szallitasi_cim" aria-label="Utca, házszám" placeholder="Utca, házszám, emelet, ajtó" required autocomplete="shipping street-address">
+          </fieldset>
+        </div>
+        <div class="field">
+          <label for="note">Megjegyzés (nem kötelező)</label>
+          <textarea id="note" name="megjegyzes" rows="2"></textarea>
+        </div>
+        <div class="field consent">
+          <label class="check"><input type="checkbox" name="aszf" value="igen" required> <span>Elolvastam és elfogadom az <a href="aszf.html" target="_blank">ÁSZF</a>-et és az <a href="adatkezeles.html" target="_blank">adatkezelési tájékoztatót</a>.</span></label>
+          <label class="check"><input type="checkbox" name="hirlevel" value="igen"> <span>Feliratkozom a biankahaidu hírlevélre (nem kötelező, bármikor leiratkozhatok).</span></label>
+        </div>
+        <input type="hidden" name="vegosszeg" id="totalField">
+        <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off">
+
+        <div class="total"><span>Fizetendő</span><strong id="total">10 000 Ft</strong></div>
+        <button class="btn" type="submit" id="submitBtn">Tovább a fizetéshez</button>
+        <p class="error hidden" id="formError" role="alert"></p>
+        <p class="fine">A lemezek várhatóan december elején érkeznek. A vásárlásról számlát állítunk ki.</p>
+      </form>
+
+      <!-- 2. lépés: fizetés -->
+      <div class="card hidden" id="payStep" tabindex="-1">
+        <h3>Megvan a foglalásod, <span id="payName"></span>!</h3>
+        <p>Utald el a támogatást, és a közleménybe írd be a neved. Amint megérkezik, emailben visszaigazoljuk.</p>
+        <div class="total"><span>Összeg</span><strong id="payTotal"></strong></div>
+        <a class="btn" id="revolutBtn" href="#" target="_blank" rel="noopener">Fizetés kártyával</a>
+        <p class="or">vagy banki átutalással</p>
+        <div class="pay-row"><span>Kedvezményezett</span><span><code id="payBenef"></code></span></div>
+        <div class="pay-row"><span>Számlaszám (IBAN)</span><span><code id="payIban"></code><button class="copy" data-copy="payIban">Másolás</button></span></div>
+        <div class="pay-row"><span>Közlemény</span><span><code id="payRef"></code><button class="copy" data-copy="payRef">Másolás</button></span></div>
+      </div>
+
+      <!-- lezárult -->
+      <div class="card hidden" id="closedStep">
+        <h3>A foglalás lezárult</h3>
+        <p>Köszönjük mindenkinek a támogatást. Találkozzunk a lemezbemutatón!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GYIK ============ -->
+<!-- <section class="faq">
+  <div class="wrap">
+    <h2>Kérdések</h2>
+    <div>
+      <details>
+        <summary>Mikor kapom meg a lemezt?</summary>
+        <p>[Válasz – pl. a lemezbemutatón személyesen, vagy utána X héten belül Foxposttal.]</p>
+      </details>
+      <details>
+        <summary>Hol tudom személyesen átvenni?</summary>
+        <p>[Válasz – helyszín és időpont Budapesten.]</p>
+      </details>
+      <details>
+        <summary>Milyenek a számozott analóg fotók?</summary>
+        <p>[Válasz – mit ábrázolnak, hány darab, milyen méretben.]</p>
+      </details>
+      <details>
+        <summary>Miért támogatás és nem vásárlás?</summary>
+        <p>[Válasz – a befizetésekből készül el a lemez, a vinyl köszönetként jár.]</p>
+      </details>
+    </div>
+  </div>
+</section> -->
+
+<footer>
+  <div class="wrap">
+    <div>
+      <img class="logo" src="img/logo.png" alt="biankahaidu" width="800" height="116">
+      <!-- SZÖVEG: fotós és grafikus neve -->
+      <p>Fotók: Dancs Enikő Bianka.</p>
+      <p>Grafika: Lázár Flóra.</p>
+    </div>
+    <div class="links">
+      <a id="contactLink" href="#">Email</a>
+      <a href="https://www.instagram.com/biankahaidu/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.facebook.com/biankahaidu/" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.youtube.com/@biankahaidu" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://open.spotify.com/artist/7nMoGmt3F1SRF0sjsmK3hz?si=0sO9q9I5QHOzG8vE8_bzpw" target="_blank" rel="noopener">Spotify</a>
+    </div>
+    <p class="legal"><a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="aszf.html">ÁSZF és impresszum</a></p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // a kikommentezett elemek ne törjék el a szkriptet
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const ft = n => n.toLocaleString("hu-HU").replace(/ /g, " ") + " Ft";
+
+  /* ---- háttérkép: a görgetés arányában csúszik ---- */
+  let bgQueued = false;
+  const bgUpdate = () => {
+    bgQueued = false;
+    const max = document.querySelector(".gallery").offsetTop;  // a galéria tetejéig ér végig a kép
+    document.body.style.setProperty("--bg-y", (max > 0 ? Math.min(scrollY / max, 1) * 100 : 0).toFixed(2) + "%");
+  };
+  const bgQueue = () => { if (!bgQueued) { bgQueued = true; requestAnimationFrame(bgUpdate); } };
+  addEventListener("scroll", bgQueue, { passive: true });
+  addEventListener("resize", bgQueue);
+  bgUpdate();
+
+  /* ---- árak, példányszám, határidő ---- */
+  document.querySelectorAll("[data-price]").forEach(el => el.textContent = ft(CONFIG.price));
+  document.querySelectorAll("[data-later-price]").forEach(el => el.textContent = ft(CONFIG.laterPrice));
+  document.querySelectorAll("[data-foxpost-fee]").forEach(el =>
+    el.textContent = (el.closest(".option") ? "+" : "") + ft(CONFIG.foxpostFee));
+  document.querySelectorAll("[data-home-fee]").forEach(el =>
+    el.textContent = (el.closest(".option") ? "+" : "") + ft(CONFIG.homeDeliveryFee));
+  // „Hallgass bele”: link vagy beágyazott lejátszó, a CONFIG.listenMode szerint; hiányzó adatnál rejtve marad
+  if (CONFIG.listenMode === "embed" && CONFIG.bandcampAlbumId) {
+    $("listenEmbed").src = `https://bandcamp.com/EmbeddedPlayer/album=${encodeURIComponent(CONFIG.bandcampAlbumId)}` +
+      "/size=large/bgcol=ffffff/linkcol=333333/tracklist=false/transparent=true/";
+    $("listenEmbed").classList.remove("hidden");
+    $("listenLink").classList.add("hidden");
+    $("listen").classList.remove("hidden");
+  } else if (CONFIG.listenMode === "link" && CONFIG.bandcampUrl) {
+    $("listenLink").href = CONFIG.bandcampUrl;
+    $("listen").classList.remove("hidden");
+  }
+  $("contactLink").href = "mailto:" + CONFIG.contactEmail;
+
+  const left = Math.max(CONFIG.totalCopies - CONFIG.reserved, 0);
+  setText("copiesLeft", `Még ${left} példány előrendelhető`);
+  setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
+  for (let i = 0; i < CONFIG.totalCopies; i++) {
+    const s = document.createElement("span");
+    if (i < left) s.className = "left";
+    $("tally")?.appendChild(s);
+  }
+
+  const deadline = new Date(CONFIG.deadline + "T23:59:59");
+  const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
+  setText("deadlineText", daysLeft > 1 ? `${daysLeft} nap van hátra`
+    : daysLeft === 1 ? "Ma van az utolsó nap" : "A foglalás lezárult");
+  const tick = () => {
+    const ms = deadline - new Date();
+    if (ms <= 0) {
+      $("cdUnits")?.classList.add("hidden");
+      setText("cdLabel", "A foglalás lezárult");
+      clearInterval(cdTimer);
+      return;
+    }
+    const t = Math.floor(ms / 1000), pad = n => String(n).padStart(2, "0");
+    setText("cdD", Math.floor(t / 86400));
+    setText("cdH", pad(Math.floor(t % 86400 / 3600)));
+    setText("cdM", pad(Math.floor(t % 3600 / 60)));
+    setText("cdS", pad(t % 60));
+  };
+  const cdTimer = setInterval(tick, 1000);
+  tick();
+
+  if (daysLeft <= 0 || left === 0) {
+    $("orderForm").classList.add("hidden");
+    $("closedStep").classList.remove("hidden");
+    if (left === 0) $("closedStep").querySelector("h3").textContent = "Mind az 50 példány elkelt";
+  }
+
+  /* ---- űrlap ---- */
+  const form = $("orderForm");
+  for (let i = 1; i <= Math.min(CONFIG.maxPerOrder, left || 1); i++) form.qty.add(new Option(i + " db", i));
+
+  const isFoxpost = () => form.atvetel.value === "Foxpost automata";
+  const isHome = () => form.atvetel.value === "Foxpost házhozszállítás";
+  const shipFee = () => isFoxpost() ? CONFIG.foxpostFee : isHome() ? CONFIG.homeDeliveryFee : 0;
+  const total = () => CONFIG.price * +form.qty.value + shipFee();
+  const finder = $("foxpostFinder");
+  const update = () => {
+    $("foxpostField").classList.toggle("hidden", !isFoxpost());
+    if (isFoxpost() && !finder.src) finder.src = finder.dataset.src;  // csak akkor töltjük be, ha kell
+    $("homeField").classList.toggle("hidden", !isHome());
+    // a rejtett szállítási cím legyen letiltva, így nem kötelező és nem is küldjük el
+    const ownShip = isHome() && !$("sameAddr").checked;
+    $("shipAddr").classList.toggle("hidden", !ownShip);
+    $("shipAddr").disabled = !ownShip;
+    // a Foxpost a futárnak és az SMS-értesítéshez telefonszámot kér
+    form.telefon.required = isFoxpost() || isHome();
+    $("phoneLabel").querySelector(".opt").textContent = form.telefon.required ? "(a Foxpost-értesítéshez)" : "(nem kötelező)";
+    $("total").textContent = ft(total());
+  };
+  // a Foxpost-kereső a kiválasztott automatát JSON-üzenetként küldi el
+  addEventListener("message", e => {
+    if (e.origin !== "https://cdn.foxpost.hu") return;
+    let apt;
+    try { apt = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!apt || !apt.operator_id) return;
+    form.foxpost.value = `${apt.name} – ${apt.address} (${apt.operator_id})`;
+    const picked = $("foxpostPicked");
+    picked.innerHTML = "";
+    const title = document.createElement("strong");
+    title.textContent = "Kiválasztva: " + apt.name;
+    picked.append(title, apt.address);
+    picked.classList.remove("hidden");
+  });
+  form.addEventListener("change", update);
+  update();
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = $("formError");
+    err.classList.add("hidden");
+    if (isFoxpost() && !form.foxpost.value) {
+      err.textContent = "Válaszd ki a Foxpost automatát a térképen vagy a listában.";
+      err.classList.remove("hidden");
+      $("foxpostField").scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    $("totalField").value = ft(total());
+    const btn = $("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "Küldés…";
+    try {
+      let data = new FormData(form);
+      let url;
+      if (CONFIG.formProvider === "web3forms") {
+        url = "https://api.web3forms.com/submit";
+        // az értesítő emailben a mezőnevek címkeként jelennek meg, ezért olvasható nevekkel és sorrendben küldjük
+        const name = form.nev.value.trim(), note = form.megjegyzes.value.trim();
+        const readable = new FormData();
+        readable.append("Név", name);
+        readable.append("email", form.email.value.trim());  // "email" néven kell maradnia: a Web3Forms ebből állítja a válaszcímet
+        const addr = p => `${form[p + "_irsz"].value.trim()} ${form[p + "_telepules"].value.trim()}, ${form[p + "_cim"].value.trim()}`;
+        if (form.telefon.value.trim()) readable.append("Telefon", form.telefon.value.trim());
+        readable.append("Számlázási cím", addr("szamlazasi"));
+        readable.append("Darabszám", form.qty.value + " db");
+        readable.append("Átvétel", form.atvetel.value);
+        if (isFoxpost()) readable.append("Foxpost automata", form.foxpost.value.trim());
+        if (isHome()) readable.append("Szállítási cím", $("sameAddr").checked ? addr("szamlazasi") + " (= számlázási)" : addr("szallitasi"));
+        if (note) readable.append("Megjegyzés", note);
+        readable.append("Fizetendő", ft(total()));
+        readable.append("Utalási közlemény", `Brave Enough vinyl – ${name}`);
+        readable.append("ÁSZF és adatkezelés elfogadva", "igen");
+        readable.append("Hírlevél", form.hirlevel.checked ? "igen, feliratkozott" : "nem");
+        if (data.get("_gotcha")) readable.append("botcheck", "on");
+        data = readable;
+        data.append("access_key", CONFIG.web3formsKey);
+        data.append("subject", `${CONFIG.formSubject} – ${form.nev.value.trim()}`);
+        data.append("from_name", "Brave Enough előrendelés");
+      } else {
+        url = "https://formspree.io/f/" + CONFIG.formspreeId;
+        data.append("_subject", `${CONFIG.formSubject} – ${form.nev.value.trim()}`);
+      }
+      const res = await fetch(url, { method: "POST", body: data, headers: { Accept: "application/json" } });
+      const json = await res.json().catch(() => ({}));
+      console.log("[foglalás]", res.status, json);
+      if (!res.ok || json.success === false) throw new Error(json.message);
+      showPayment();
+    } catch {
+      err.textContent = `A foglalás nem ment el. Próbáld újra pár perc múlva, vagy írj a ${CONFIG.contactEmail} címre.`;
+      err.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Tovább a fizetéshez";
+    }
+  });
+
+  function showPayment() {
+    const name = form.nev.value.trim();
+    $("payName").textContent = name.split(" ").slice(-1)[0] || name;
+    $("payTotal").textContent = ft(total());
+    $("payBenef").textContent = CONFIG.beneficiary;
+    $("payIban").textContent = CONFIG.iban;
+    $("payRef").textContent = `Brave Enough vinyl – ${name}`;
+    // a revolut.me link előre kitölti az összeget (fillérben, ezért ×100) és a közleményt (max. 64 karakter)
+    const rev = new URLSearchParams({ currency: "HUF", amount: total() * 100, note: $("payRef").textContent.slice(0, 64) });
+    $("revolutBtn").href = `https://revolut.me/${CONFIG.revolutUser}?${rev}`;
+    form.classList.add("hidden");
+    const step = $("payStep");
+    step.classList.remove("hidden");
+    step.scrollIntoView({ block: "start" });
+    step.focus({ preventScroll: true });
+  }
+
+  document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
+    navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => {
+      b.textContent = "Kimásolva";
+      setTimeout(() => b.textContent = "Másolás", 1500);
+    });
+  }));
+
+  /* ---- slideshow: végtelen szalag ---- */
+  // A diák elé és mögé is odakerül egy-egy másolat, így a 8. után az 1. jön (és fordítva).
+  // Ha a szalag kifut a középső sorozatból, transition nélkül visszaugrik a megfelelő eredetire.
+  const slider = $("slider"), track = $("slides");
+  const real = [...track.children], count = real.length;
+  const cloneOf = el => {
+    let c;
+    if (el.classList.contains("video")) {   // a videót nem duplikáljuk, csak a bélyegképét
+      c = document.createElement("div");
+      c.className = "video";
+      c.append(el.querySelector(".poster").cloneNode());
+    } else c = el.cloneNode();
+    c.setAttribute("aria-hidden", "true");
+    return c;
+  };
+  track.prepend(...real.map(cloneOf));
+  track.append(...real.map(cloneOf));
+  const items = [...track.children];
+  const video = real[0].querySelector("iframe");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pos = count, timer, watching = false, visible = false;
+
+  function layout() {
+    const w = items[0].offsetWidth, g = parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.style.transform = `translateX(${(slider.clientWidth - w) / 2 - pos * (w + g)}px)`;
+  }
+  function render() {
+    layout();
+    items.forEach((el, k) => el.classList.toggle("active", k === pos));
+    $("count").textContent = `${pos % count + 1} / ${count}`;
+  }
+  function jump() {
+    track.classList.add("jump");
+    render();
+    track.offsetWidth;  // reflow, hogy az ugrás animáció nélkül történjen
+    track.classList.remove("jump");
+  }
+  function normalize() {
+    if (pos < count || pos >= 2 * count) { pos = count + pos % count; jump(); }
+  }
+  function move(d) {
+    normalize();
+    pos += d;
+    render();
+    // ha elléptünk a videóról, álljon meg
+    if (pos % count !== 0) video.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+    restart();
+  }
+  function restart() {
+    clearInterval(timer);
+    if (!still && !watching && visible) timer = setInterval(() => move(1), 5000);
+  }
+  track.addEventListener("transitionend", e => e.target === track && normalize());
+  addEventListener("resize", layout);
+  items.forEach((el, k) => el.addEventListener("click", () => k !== pos && move(k - pos)));
+  // ha valaki belekattint a videóba, többé nem lapozunk magától
+  addEventListener("blur", () => setTimeout(() => {
+    if (document.activeElement === video) { watching = true; clearInterval(timer); }
+  }));
+  document.querySelector(".controls .prev").addEventListener("click", () => move(-1));
+  document.querySelector(".controls .next").addEventListener("click", () => move(1));
+  slider.addEventListener("mouseenter", () => clearInterval(timer));
+  slider.addEventListener("mouseleave", restart);
+  let startX = null;
+  slider.addEventListener("touchstart", e => startX = e.touches[0].clientX, { passive: true });
+  slider.addEventListener("touchend", e => {
+    if (startX === null) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1);
+    startX = null;
+  });
+  // az automatikus lapozás csak akkor fut, amikor a galéria látszik; minden érkezéskor a videóval indul
+  const pause = () => video.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) {
+      watching = false;
+      pos = count;
+      jump();
+    } else pause();
+    restart();
+  }, { threshold: 0.6 }).observe(document.querySelector(".gallery"));
+  jump();
+})();
+</script>
+</body>
+</html>
