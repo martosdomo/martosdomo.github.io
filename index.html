@@ -64,10 +64,12 @@ const CONFIG = {
     -webkit-font-smoothing: antialiased;
   }
   /* halvány háttérfotó az egész oldal mögött (a galéria és a lábléc sötét háttere eltakarja);
-     csak a galériáig látszik, addig görgetve a kép tetejétől az aljáig csúszik (--bg-y, lent a szkriptben) */
+     csak a galériáig látszik, addig görgetve a kép tetejétől az aljáig csúszik (--bg-y, lent a szkriptben).
+     A kép előre elmosott (img/page_bg.jpg-ből), hogy ne zavarja az olvasást; telefonon erősebben,
+     mert ott kicsinyítve látszik, és a részletei sűrűbbek */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: url("img/page_bg.jpg") center var(--bg-y, 0%) / cover no-repeat;
+    background: url("img/page_bg_blur.jpg") center var(--bg-y, 0%) / cover no-repeat;
     opacity: .16; filter: sepia(.6) saturate(.7);
   }
   img { max-width: 100%; height: auto; display: block; }
@@ -125,6 +127,9 @@ const CONFIG = {
   /* három hasáb, hogy egy képernyőn elférjen; keskeny kijelzőn magától kevesebb lesz */
   .about-text { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 48px; }
   .about-text > div { display: flex; flex-direction: column; }
+  /* sorkizárt; az elválasztás (lang="hu") megakadályozza, hogy keskeny hasábban nagy lyukak legyenek a szavak között */
+  .about-text p { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
+  .about-text strong { -webkit-hyphens: manual; hyphens: manual; }  /* a kiemelt kulcsszavak (és az albumcím) egyben maradnak */
   .about-cta { align-self: flex-start; margin-top: 1rem; margin-bottom: 1.4rem; }
 
   .listen { margin: 0; }
@@ -270,6 +275,7 @@ const CONFIG = {
   footer .legal { flex-basis: 100%; margin: 12px 0 0; font-size: .88rem; }
 
   @media (max-width: 860px) {
+    body::before { background-image: url("img/page_bg_blur_mobile.jpg"); }
     .hero { min-height: 0; padding: 32px 0 72px; }
     .hero .wrap { grid-template-columns: 1fr; gap: 32px; }
     .hero .cover { width: 100%; justify-self: stretch; }
@@ -322,11 +328,11 @@ const CONFIG = {
     <div class="about-text">
       <div>
       <p>Nagy álmunk válik valóra azzal, hogy a <strong><em>Brave Enough</em></strong> című bemutatkozó nagylemezünk bakeliten is megjelenik! A gyártás már elindult, december elejére készülnek el a lemezek. Akkor lesz lehetőségetek személyes átvételre, de Foxposton is el tudjuk küldeni majd a rendelést. Köszönjük, ha támogattok minket a lemez előrendelésével!</p>
-      <p>A megjelenéshez egy <strong>bonus tracket</strong> is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal <strong>nem fog megjelenni a streaming platformokon</strong>…</p>
+      <p>A megjelenéshez egy <strong>bonus tracket</strong> is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal <strong>csak a vinylen lesz hallgatható</strong>…</p>
       <a class="btn about-cta" href="#foglalas">Előrendelem 🤍</a>
     </div>
     <div>
-      <p>A lemez <strong>gatefold</strong> kivitelben készül el, vagyis könyvszerűen kinyitható lesz: itt megtalálod majd az <strong>összes dalszöveget</strong>. Minden előrendelést számozunk egy matricával a fólián (#01–#50), így egy teljesen egyedi példány lehet a tied! Maga a bakelitlemez <strong>márványozott barna</strong> színben készül el, így ebből sem lesz két megegyező darab.</p>
+      <p>A lemez <strong>gatefold</strong> kivitelben készül el, vagyis könyvszerűen kinyitható lesz: itt megtalálod az <strong>összes dalszöveget</strong>. Minden előrendelést számozunk egy matricával a fólián (#01–#50), így egy teljesen egyedi példány lehet a tied! Maga a bakelitlemez <strong>márványozott barna</strong> színben készül el, így ebből sem lesz két megegyező darab.</p>
       <p>A lemez eredetileg tavaly novemberben jelent meg, az eredeti grafikát (ami a CD borító is) Bianka készítette. A vinylen való megjelenést <strong>új borítóval</strong> ünnepeljük, aminek csodaszép grafikáját Lázár Flóra készítette el. A keze nyomán megelevenedtek a lemez szereplői: virágok, madarak, rókák és farkasok táncolnak az illusztrációkon. <a href="https://www.instagram.com/flora.jz/" target="_blank" rel="noopener">Nézzétek meg más munkáit is!</a></p>
       </div>
       <div class="about-side">
