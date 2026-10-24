@@ -640,7 +640,7 @@ const CONFIG = {
   /* ---- szabad példányok: először a CONFIG-ból, majd (Apps Scripttel) élőben a táblázatból ---- */
   const renderStock = reserved => {
     const left = Math.max(CONFIG.totalCopies - reserved, 0);
-    setText("copiesLeft", `Még ${left} számozott, kedvezményes példány előrendelhető`);
+    setText("copiesLeft", `Még ${left} számozott, kedvezményes példány érhető el`);
     setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
     $("tally")?.replaceChildren(...Array.from({ length: CONFIG.totalCopies }, (_, i) => {
       const s = document.createElement("span");
