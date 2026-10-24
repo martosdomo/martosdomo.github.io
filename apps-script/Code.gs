@@ -94,7 +94,7 @@ function doPost(e) {
     const n = Number(props.getProperty("lastOrder") || 0) + 1;
     props.setProperty("lastOrder", String(n));
     order.id = "BE-" + String(n).padStart(3, "0");
-    order.reference = `Brave Enough vinyl ${order.id} – ${order.name}`;
+    order.reference = `Brave Enough vinyl – ${order.name}`;  // az oldal ugyanezt mutatja, még mielőtt a rendelésszám megvan
     order.created = new Date();
     order.status = STATUS.reserved;
 
@@ -333,7 +333,7 @@ function testEmail() {
     darab: "2", atvetel: "Foxpost automata", foxpost_automata: "Minta automata – 1051 Budapest (hu1234)",
     megjegyzes: "Ez csak egy teszt.", aszf: "igen"
   });
-  Object.assign(o, { id: "BE-TESZT", reference: `Brave Enough vinyl BE-TESZT – ${o.name}`, created: new Date() });
+  Object.assign(o, { id: "BE-TESZT", reference: `Brave Enough vinyl – ${o.name}`, created: new Date() });
   send_(o.email, confirmationMail_(o));
   Logger.log("Elküldve ide: " + o.email + (GmailApp.getAliases().indexOf(SETTINGS.fromAddress) !== -1
     ? ", feladó: " + SETTINGS.fromAddress
