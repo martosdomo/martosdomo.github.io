@@ -9,10 +9,11 @@
 
 // Az árak és a darabszámok egyezzenek az index.html CONFIG-jával!
 const SETTINGS = {
-  price: 10000,
+  price: 10000,                       // az első totalCopies (számozott) példány ára
+  laterPrice: 12000,                  // utána ennyi
   foxpostFee: 1900,
   homeDeliveryFee: 2700,
-  totalCopies: 50,
+  totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 3,
   deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
@@ -89,6 +90,7 @@ function doPost(e) {
   try {
     const sheet = sheet_();
     const reserved = countReserved_(sheet);
+    priceOrder_(order, reserved);
 
     const props = PropertiesService.getScriptProperties();
     const n = Number(props.getProperty("lastOrder") || 0) + 1;
@@ -164,8 +166,16 @@ function parseOrder_(p) {
     const zip = s("szallitasi_irsz"), city = s("szallitasi_telepules"), street = s("szallitasi_cim");
     o.shipping = zip && city && street ? `${zip} ${city}, ${street}` : billingAddress_(o) + " (= számlázási)";
   }
-  o.total = SETTINGS.price * o.qty + DELIVERY_FEES[o.delivery];
   return o;
+}
+
+// az első totalCopies példány kedvezményes, utána a későbbi ár; egy rendelés át is lóghat a határon
+function priceOrder_(o, reserved) {
+  const cheap = Math.max(0, Math.min(o.qty, SETTINGS.totalCopies - reserved)), full = o.qty - cheap;
+  const fee = DELIVERY_FEES[o.delivery];
+  o.total = cheap * SETTINGS.price + full * SETTINGS.laterPrice + fee;
+  o.priceNote = [cheap && `${cheap} db × ${ft_(SETTINGS.price)}`, full && `${full} db × ${ft_(SETTINGS.laterPrice)}`,
+    fee && `szállítás ${ft_(fee)}`].filter(Boolean).join(" + ");
 }
 
 function countReserved_(sheet) {
@@ -250,6 +260,7 @@ function orderLines_(o) {
     ["Szállítási cím", o.shipping],
     ["Megjegyzés", o.note],
     ["Hírlevél", o.newsletter],
+    ["Ár", o.priceNote],
     ["Fizetendő", ft_(o.total)]
   ].filter(([, v]) => v);
 }
@@ -333,6 +344,7 @@ function testEmail() {
     darab: "2", atvetel: "Foxpost automata", foxpost_automata: "Minta automata – 1051 Budapest (hu1234)",
     megjegyzes: "Ez csak egy teszt.", aszf: "igen"
   });
+  priceOrder_(o, 0);
   Object.assign(o, { id: "BE-TESZT", reference: `Brave Enough vinyl – ${o.name}`, created: new Date() });
   send_(o.email, confirmationMail_(o));
   Logger.log("Elküldve ide: " + o.email + (GmailApp.getAliases().indexOf(SETTINGS.fromAddress) !== -1

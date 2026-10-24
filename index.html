@@ -472,7 +472,7 @@ const CONFIG = {
         <div class="total"><span>Fizetendő</span><strong id="total">10 000 Ft</strong></div>
         <button class="btn" type="submit" id="submitBtn">Tovább a fizetéshez</button>
         <p class="error hidden" id="formError" role="alert"></p>
-        <p class="fine">A lemezek várhatóan december elején érkeznek. A vásárlásról előlegszámlát állítunk ki, a teljesítéskor küljdük a végszámlát.</p>
+        <p class="fine">A lemezek várhatóan december elején érkeznek. A vásárlásról előlegszámlát állítunk ki, a teljesítéskor küldjük a végszámlát.</p>
       </form>
 
       <!-- 2. lépés: fizetés -->
@@ -606,7 +606,12 @@ const CONFIG = {
   const isFoxpost = () => form.atvetel.value === "Foxpost automata";
   const isHome = () => form.atvetel.value === "Foxpost házhozszállítás";
   const shipFee = () => isFoxpost() ? CONFIG.foxpostFee : isHome() ? CONFIG.homeDeliveryFee : 0;
-  const total = () => CONFIG.price * +form.qty.value + shipFee();
+  // az első CONFIG.totalCopies (számozott) példány kedvezményes, utána a későbbi ár; egy rendelés át is lóghat a határon
+  let discountLeft = Math.max(CONFIG.totalCopies - CONFIG.reserved, 0);
+  const total = () => {
+    const qty = +form.qty.value, cheap = Math.min(qty, discountLeft);
+    return cheap * CONFIG.price + (qty - cheap) * CONFIG.laterPrice + shipFee();
+  };
   const finder = $("foxpostFinder");
   const update = () => {
     $("foxpostField").classList.toggle("hidden", !isFoxpost());
@@ -639,12 +644,18 @@ const CONFIG = {
 
   /* ---- szabad példányok: először a CONFIG-ból, majd (Apps Scripttel) élőben a táblázatból ---- */
   const renderStock = reserved => {
-    const left = Math.max(CONFIG.totalCopies - reserved, 0);
-    setText("copiesLeft", `Még ${left} számozott, kedvezményes példány érhető el`);
+    const left = discountLeft = Math.max(CONFIG.totalCopies - reserved, 0);
+    setText("copiesLeft", left > 0 ? `Még ${left} számozott, kedvezményes példány érhető el`
+      : "A számozott, kedvezményes példányok elfogytak");
+    // a kedvezményes példányok után a későbbi ár a fő ár, áthúzott régi ár nélkül
+    document.querySelectorAll("[data-price]").forEach(el => el.textContent = ft(left > 0 ? CONFIG.price : CONFIG.laterPrice));
+    document.querySelectorAll(".price .was").forEach(el => el.classList.toggle("hidden", left === 0));
+    document.querySelectorAll(".price-note").forEach(el =>
+      el.textContent = left > 0 ? "Kedvezményes, elővételes áron" : "A kedvezményes példányok elfogytak");
     setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
     $("tally")?.replaceChildren(...Array.from({ length: CONFIG.totalCopies }, (_, i) => {
       const s = document.createElement("span");
-      if (i < left) s.className = "left";
+      if (i >= CONFIG.totalCopies - left) s.className = "left";  // a foglalt (üres) karikák állnak elöl
       return s;
     }));
     const picked = +form.qty.value || 1;
@@ -722,9 +733,13 @@ const CONFIG = {
       const json = await res.json().catch(() => ({}));
       console.log("[foglalás]", res.status, json);
       if (!res.ok || json.success === false || json.ok === false) throw Object.assign(new Error(json.message), { json });
-      setText("payStatus", json.orderId
+      // ha közben elfogytak a kedvezményes példányok, a szerver végösszege a mérvadó
+      const changed = typeof json.total === "number" && json.total !== payAmount;
+      if (changed) setPayAmount(json.total);
+      setText("payStatus", (json.orderId
         ? `✓ Rögzítettük a foglalásod (${json.orderId}). A részleteket emailben is elküldtük; ha nem látod, nézd meg a spam mappát.`
-        : "✓ Rögzítettük a foglalásod.");
+        : "✓ Rögzítettük a foglalásod.") +
+        (changed ? ` Közben elfogytak a kedvezményes példányok, ezért a végösszeg ${ft(json.total)} lett; kérjük, ezt utald.` : ""));
     } catch (ex) {
       // nem sikerült: vissza az űrlapra (a beírt adatok megmaradnak)
       const j = ex.json || {};
@@ -743,16 +758,22 @@ const CONFIG = {
     }
   });
 
+  let payAmount;
+  function setPayAmount(amount) {
+    payAmount = amount;
+    $("payTotal").textContent = ft(amount);
+    // a revolut.me link előre kitölti az összeget (fillérben, ezért ×100) és a közleményt (max. 64 karakter)
+    const rev = new URLSearchParams({ currency: "HUF", amount: amount * 100, note: $("payRef").textContent.slice(0, 64) });
+    $("revolutBtn").href = `https://revolut.me/${CONFIG.revolutUser}?${rev}`;
+  }
+
   function showPayment() {
     const name = form.nev.value.trim();
     $("payName").textContent = name.split(" ").slice(-1)[0] || name;
-    $("payTotal").textContent = ft(total());
     $("payBenef").textContent = CONFIG.beneficiary;
     $("payIban").textContent = CONFIG.iban;
     $("payRef").textContent = `Brave Enough vinyl – ${name}`;
-    // a revolut.me link előre kitölti az összeget (fillérben, ezért ×100) és a közleményt (max. 64 karakter)
-    const rev = new URLSearchParams({ currency: "HUF", amount: total() * 100, note: $("payRef").textContent.slice(0, 64) });
-    $("revolutBtn").href = `https://revolut.me/${CONFIG.revolutUser}?${rev}`;
+    setPayAmount(total());
     form.classList.add("hidden");
     const step = $("payStep");
     step.classList.remove("hidden");
