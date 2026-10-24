@@ -98,7 +98,9 @@ const CONFIG = {
   /* ---------- HERO: borító balra, szöveg jobbra ---------- */
   .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 48px 0; }
   .hero .wrap { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
-  .hero .cover { width: min(100%, calc(100vh - 96px)); width: min(100%, calc(100svh - 96px)); justify-self: end; box-shadow: 0 28px 50px -24px rgba(43,28,16,.6); }
+  /* a lemezes kép átlátszó hátterű és ~1,49:1 arányú: a magassága se lógjon ki a képernyőből;
+     az árnyék a filterrel a kép körvonalát követi, nem a téglalapot */
+  .hero .cover { width: min(100%, calc((100vh - 96px) * 1.49)); width: min(100%, calc((100svh - 96px) * 1.49)); justify-self: end; filter: drop-shadow(0 24px 24px rgba(43,28,16,.35)); }
   .hero h1 {
     font-family: var(--title);
     font-style: italic; font-size: clamp(3.2rem, 7vw, 6.2rem);
@@ -291,7 +293,8 @@ const CONFIG = {
 <!-- ============ HERO ============ -->
 <header class="hero">
   <div class="wrap">
-    <img class="cover" src="img/cover.jpg" alt="A Brave Enough albumborítója" width="1000" height="1000">
+    <img class="cover" src="img/mockup-1600.webp" srcset="img/mockup-800.webp 800w, img/mockup-1600.webp 1600w"
+      sizes="(max-width: 860px) 100vw, 560px" alt="A Brave Enough borítója és a márványozott barna lemez" width="1600" height="1075">
     <div>
       <h1>Brave Enough</h1>
       <p class="by">Limitált vinyl előrendelés</p>
@@ -375,7 +378,8 @@ const CONFIG = {
 <section class="support" id="foglalas">
   <div class="wrap support-grid">
     <div class="mockup-wrap">
-      <img class="mockup" src="img/mockup.png" alt="A Brave Enough borítója és a borostyán színű lemez" width="760" height="512">
+      <img class="mockup" src="img/mockup-1600.webp" srcset="img/mockup-800.webp 800w, img/mockup-1600.webp 1600w"
+        sizes="(max-width: 860px) 100vw, 560px" alt="A Brave Enough borítója és a márványozott barna lemez" width="1600" height="1075" loading="lazy">
     </div>
 
     <div>
