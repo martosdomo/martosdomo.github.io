@@ -17,7 +17,8 @@
    BEÁLLÍTÁSOK – ezeket kell kitölteni / frissíteni
    ========================================================== */
 const CONFIG = {
-  formProvider: "web3forms",        // "web3forms" (havi 250 ingyenes beküldés) vagy "formspree" (havi 50)
+  formProvider: "web3forms",        // "appsscript" (saját táblázat + visszaigazoló email, lásd apps-script/README.md), "web3forms" (havi 250 ingyenes beküldés) vagy "formspree" (havi 50)
+  appsScriptUrl: "",                // az Apps Script webalkalmazás URL-je (…/exec); ebből jön az élő foglalt darabszám is
   web3formsKey: "c064dad6-d352-477b-88a7-2b9c7f419af7",                 // web3forms.com → email megadása → a kapott Access Key
   formspreeId: "xvkzjzay",          // formspree.io → New form → az azonosító a /f/ után
   formSubject: "Új vinyl-előrendelés", // a foglalási emailek tárgya
@@ -33,7 +34,7 @@ const CONFIG = {
   foxpostFee: 1900,                 // Foxpost automatába
   homeDeliveryFee: 2700,            // Foxpost házhozszállítás
   totalCopies: 50,
-  reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások
+  reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások (Apps Scripttel magától frissül)
   maxPerOrder: 3,
   deadline: "2026-11-22"            // ezen a napon éjfélig lehet foglalni
 };
@@ -388,8 +389,9 @@ const CONFIG = {
       </ul>
 
       <div class="copies">
-        <p><strong id="copiesLeft">Még 50 példány előrendelhető/strong></p>
-        <div class="tally" id="tally" aria-hidden="true"></div>
+        <!-- 200 lemez készült, ezért a szabad példányok számát nem mutatjuk
+        <p><strong id="copiesLeft">Még 50 példány előrendelhető</strong></p>
+        <div class="tally" id="tally" aria-hidden="true"></div> -->
         <p class="muted" id="deadlineText">November 22-ig</p>
       </div>
 
@@ -471,7 +473,7 @@ const CONFIG = {
       <!-- 2. lépés: fizetés -->
       <div class="card hidden" id="payStep" tabindex="-1">
         <h3>Megvan a foglalásod, <span id="payName"></span>!</h3>
-        <p>Utald el a támogatást, és a közleménybe írd be a neved. Amint megérkezik, emailben visszaigazoljuk.</p>
+        <p id="payIntro">Utald el a támogatást, és a közleménybe írd be a neved. Amint megérkezik, emailben visszaigazoljuk.</p>
         <div class="total"><span>Összeg</span><strong id="payTotal"></strong></div>
         <a class="btn" id="revolutBtn" href="#" target="_blank" rel="noopener">Fizetés kártyával</a>
         <p class="or">vagy banki átutalással</p>
@@ -572,15 +574,6 @@ const CONFIG = {
   }
   $("contactLink").href = "mailto:" + CONFIG.contactEmail;
 
-  const left = Math.max(CONFIG.totalCopies - CONFIG.reserved, 0);
-  setText("copiesLeft", `Még ${left} példány előrendelhető`);
-  setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
-  for (let i = 0; i < CONFIG.totalCopies; i++) {
-    const s = document.createElement("span");
-    if (i < left) s.className = "left";
-    $("tally")?.appendChild(s);
-  }
-
   const deadline = new Date(CONFIG.deadline + "T23:59:59");
   const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
   setText("deadlineText", daysLeft > 1 ? `${daysLeft} nap van hátra`
@@ -602,16 +595,8 @@ const CONFIG = {
   const cdTimer = setInterval(tick, 1000);
   tick();
 
-  if (daysLeft <= 0 || left === 0) {
-    $("orderForm").classList.add("hidden");
-    $("closedStep").classList.remove("hidden");
-    if (left === 0) $("closedStep").querySelector("h3").textContent = "Mind az 50 példány elkelt";
-  }
-
   /* ---- űrlap ---- */
   const form = $("orderForm");
-  for (let i = 1; i <= Math.min(CONFIG.maxPerOrder, left || 1); i++) form.qty.add(new Option(i + " db", i));
-
   const isFoxpost = () => form.atvetel.value === "Foxpost automata";
   const isHome = () => form.atvetel.value === "Foxpost házhozszállítás";
   const shipFee = () => isFoxpost() ? CONFIG.foxpostFee : isHome() ? CONFIG.homeDeliveryFee : 0;
@@ -645,7 +630,34 @@ const CONFIG = {
     picked.classList.remove("hidden");
   });
   form.addEventListener("change", update);
-  update();
+
+  /* ---- szabad példányok: először a CONFIG-ból, majd (Apps Scripttel) élőben a táblázatból ---- */
+  const renderStock = reserved => {
+    const left = Math.max(CONFIG.totalCopies - reserved, 0);
+    setText("copiesLeft", `Még ${left} példány előrendelhető`);
+    setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
+    $("tally")?.replaceChildren(...Array.from({ length: CONFIG.totalCopies }, (_, i) => {
+      const s = document.createElement("span");
+      if (i < left) s.className = "left";
+      return s;
+    }));
+    const picked = +form.qty.value || 1;
+    form.qty.replaceChildren();
+    for (let i = 1; i <= CONFIG.maxPerOrder; i++) form.qty.add(new Option(i + " db", i));
+    form.qty.value = Math.min(picked, form.qty.options.length);
+    // a már elküldött foglalás fizetési adatait nem takarjuk el
+    // 200 lemez készült, ezért a számláló 0-nál sem zárja le a foglalást, csak a határidő
+    if (daysLeft <= 0 && $("payStep").classList.contains("hidden")) {
+      form.classList.add("hidden");
+      $("closedStep").classList.remove("hidden");
+    }
+    update();
+  };
+  renderStock(CONFIG.reserved);
+  const live = CONFIG.formProvider === "appsscript" && CONFIG.appsScriptUrl;
+  if (live) fetch(CONFIG.appsScriptUrl).then(r => r.json())
+    .then(j => typeof j.reserved === "number" && renderStock(j.reserved))
+    .catch(() => {});  // ha nem érhető el, marad a CONFIG.reserved
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -668,7 +680,11 @@ const CONFIG = {
     try {
       let data = new FormData(form);
       let url;
-      if (CONFIG.formProvider === "web3forms") {
+      if (live) {
+        // az Apps Script csak az urlencoded törzset olvassa be (e.parameter); így nincs CORS-előellenőrzés sem
+        url = CONFIG.appsScriptUrl;
+        data = new URLSearchParams(data);
+      } else if (CONFIG.formProvider === "web3forms") {
         url = "https://api.web3forms.com/submit";
         // az értesítő emailben a mezőnevek címkeként jelennek meg, ezért olvasható nevekkel és sorrendben küldjük
         const name = form.nev.value.trim(), note = form.megjegyzes.value.trim();
@@ -699,10 +715,17 @@ const CONFIG = {
       const res = await fetch(url, { method: "POST", body: data, headers: { Accept: "application/json" } });
       const json = await res.json().catch(() => ({}));
       console.log("[foglalás]", res.status, json);
-      if (!res.ok || json.success === false) throw new Error(json.message);
-      showPayment();
-    } catch {
-      err.textContent = `A foglalás nem ment el. Próbáld újra pár perc múlva, vagy írj a ${CONFIG.contactEmail} címre.`;
+      if (!res.ok || json.success === false || json.ok === false) throw Object.assign(new Error(json.message), { json });
+      showPayment(json);
+    } catch (ex) {
+      const j = ex.json || {};
+      if (j.error === "closed") {
+        err.textContent = "A foglalás már lezárult.";
+      } else if (j.error === "invalid" && j.message) {
+        err.textContent = j.message;
+      } else {
+        err.textContent = `A foglalás nem ment el. Próbáld újra pár perc múlva, vagy írj a ${CONFIG.contactEmail} címre.`;
+      }
       err.classList.remove("hidden");
     } finally {
       btn.disabled = false;
@@ -710,15 +733,19 @@ const CONFIG = {
     }
   });
 
-  function showPayment() {
+  // az Apps Script a rendelésszámot, a közleményt és a (szerveren számolt) végösszeget is visszaküldi
+  function showPayment(res) {
     const name = form.nev.value.trim();
+    const amount = res.total ?? total();
     $("payName").textContent = name.split(" ").slice(-1)[0] || name;
-    $("payTotal").textContent = ft(total());
+    $("payTotal").textContent = ft(amount);
     $("payBenef").textContent = CONFIG.beneficiary;
     $("payIban").textContent = CONFIG.iban;
-    $("payRef").textContent = `Brave Enough vinyl – ${name}`;
+    $("payRef").textContent = res.reference || `Brave Enough vinyl – ${name}`;
+    if (res.orderId) $("payIntro").textContent = "Utald el a támogatást a lenti közleménnyel. A foglalásod adatait és " +
+      "a fizetési tudnivalókat emailben is elküldtük (ha nem látod, nézd meg a spam mappát). Amint megérkezik az összeg, visszaigazoljuk.";
     // a revolut.me link előre kitölti az összeget (fillérben, ezért ×100) és a közleményt (max. 64 karakter)
-    const rev = new URLSearchParams({ currency: "HUF", amount: total() * 100, note: $("payRef").textContent.slice(0, 64) });
+    const rev = new URLSearchParams({ currency: "HUF", amount: amount * 100, note: $("payRef").textContent.slice(0, 64) });
     $("revolutBtn").href = `https://revolut.me/${CONFIG.revolutUser}?${rev}`;
     form.classList.add("hidden");
     const step = $("payStep");

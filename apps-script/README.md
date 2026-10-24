@@ -1,0 +1,86 @@
+# Pre-orders with Google Apps Script
+
+`Code.gs` receives the pre-order form. For every order it:
+
+1. adds a row to the **Rendelések** sheet (order number `BE-001`, `BE-002`, …),
+2. emails the buyer everything they entered, plus the amount, the IBAN, a Revolut link and the 7-day payment deadline,
+3. emails a notification to `info@biankahaidu.com`,
+4. tells the page how many copies are taken, so `reserved` in `index.html` no longer needs updating by hand.
+
+It also refuses orders after the deadline or when there aren't enough copies left. Prices are recalculated on the server, so a tampered form can't change the amount.
+
+Everything runs under the **biankahaidu.music@gmail.com** Google account. Sign in to that account in your browser before starting.
+
+## One-time setup (about 15 minutes)
+
+### 1. Create the sheet and paste the script
+1. Go to [sheets.new](https://sheets.new) and name the spreadsheet, for example *Brave Enough – előrendelések*.
+2. Open **Extensions → Apps Script**. A code editor opens in a new tab.
+3. Delete what's in `Code.gs` there, paste in the full contents of this folder's `Code.gs`, then press **Save** (💾).
+
+### 2. Run `setup` once
+1. In the toolbar's function dropdown, pick **`setup`** and press **Run**.
+2. Google asks for permission. Choose the account, then:
+   - You'll see "Google hasn't verified this app". That's expected for your own script. Click **Advanced → Go to … (unsafe)**.
+   - Then click **Allow**. The script needs to manage the spreadsheet and send email from Gmail.
+3. Back in the spreadsheet you should see a **Rendelések** tab with a header row.
+
+### 3. Send yourself a test email
+Pick **`testEmail`** in the dropdown and press **Run**. A sample confirmation arrives at biankahaidu.music@gmail.com. The log at the bottom says which address it was sent from (see "Sender address" below).
+
+### 4. Publish it as a web app
+1. Click **Deploy → New deployment**, then the ⚙️ next to "Select type" → **Web app**.
+2. Set:
+   - **Execute as:** *Me*
+   - **Who has access:** *Anyone*. This is required, because the people ordering aren't signed in to your Google account.
+3. Click **Deploy** and copy the **Web app URL**. It ends in `/exec`.
+
+### 5. Connect the page
+In `index.html`, in the `CONFIG` block:
+
+```js
+formProvider: "appsscript",
+appsScriptUrl: "https://script.google.com/macros/s/……/exec",
+```
+
+Commit, push, and once GitHub Pages has updated, place a test order on the live site. Afterwards, set the test row's **Állapot** to *Törölve* so it doesn't count as a taken copy.
+
+## Day to day
+
+- **Állapot column:** each new order starts as *Foglalva* (reserved).
+  - When the money arrives, set it to *Fizetve* (paid). The row turns green.
+  - If someone doesn't pay within 7 days, set it to *Törölve* (cancelled). The row turns grey and the copies become available again.
+- **Don't delete rows.** Set them to *Törölve* instead, so the order history stays complete.
+- **Visszaigazoló email column:** shows when the confirmation went out. If it says `HIBA` (error), the order is saved but the buyer didn't get the email; contact them by hand.
+- **Számla column:** empty for now. It's reserved for the invoice number once the Billingo step is added.
+- The page's counter can be up to a minute behind, because the script caches it.
+
+## Changing the script later
+
+Edit `Code.gs` in this repo, paste it into the Apps Script editor again, then go to **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
+
+This keeps the same URL. If you choose *New deployment* instead, you get a **new URL**, and the page would keep calling the old version.
+
+If you change prices, copy counts or the deadline, change them in **both** `SETTINGS` (in `Code.gs`) and `CONFIG` (in `index.html`).
+
+## Sender address
+
+The script sends from `info@biankahaidu.com` if Gmail is set up to send as that address. Otherwise it sends from biankahaidu.music@gmail.com, with **biankahaidu** as the sender name and `info@biankahaidu.com` as the reply-to address. In both cases, replies from buyers reach info@.
+
+To make `info@biankahaidu.com` the actual sender:
+
+1. Turn on 2-Step Verification for the Google account, then create an **app password** at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+2. In Gmail, go to **Settings → Accounts and Import → Send mail as → Add another email address**:
+   - Name: `biankahaidu`, address: `info@biankahaidu.com`.
+   - SMTP server: `smtp.gmail.com`, port `587`, username `biankahaidu.music@gmail.com`, password: the app password.
+   - Gmail emails a confirmation code to info@, which has to reach you (for example through Cloudflare Email Routing).
+3. In Cloudflare DNS, make sure the domain's SPF record includes Google: add `include:_spf.google.com` to the existing `v=spf1 …` TXT record. Don't create a second SPF record.
+4. Run `testEmail` again. The log should now say the email was sent from info@biankahaidu.com.
+
+A free Gmail account can't sign mail for your own domain (DKIM), so these emails are more likely to land in spam than ones sent straight from the Gmail address. Send `testEmail` to a non-Gmail address too, for example on [mail-tester.com](https://www.mail-tester.com), and check where it lands. If it ends up in spam, undo the "Send mail as" step; the script then falls back to the Gmail address automatically.
+
+**Notification gotcha:** if info@ forwards to this same Gmail account, Gmail may file the new-order notifications only under *Sent* and *All Mail*, not the Inbox. If they don't show up, set `notifyTo` in `Code.gs` to `biankahaidu.music@gmail.com`.
+
+## Limits
+
+A free Gmail account can send to about 100 recipients a day. Each order uses 2: the buyer's email and the notification. That's enough for 50 copies, even if most of them sell on the first day.
