@@ -4,10 +4,11 @@
 
 1. adds a row to the **Rendelések** sheet (order number `BE-001`, `BE-002`, …),
 2. emails the buyer everything they entered, plus the amount, the IBAN, a Revolut link and the 7-day payment deadline,
-3. emails a notification to `info@biankahaidu.com`,
-4. tells the page how many copies are taken, so `reserved` in `index.html` no longer needs updating by hand.
+3. emails a notification to `info@biankahaidu.com`.
 
-It also refuses orders after the deadline or when there aren't enough copies left. Prices are recalculated on the server, so a tampered form can't change the amount.
+It refuses orders after the deadline. Prices are recalculated on the server, so a tampered form can't change the amount.
+
+There's no copy limit: 200 records were pressed, so orders are only closed by the deadline, and the page doesn't show how many copies are left. The script can still report the number of reserved copies (`doGet`). The page asks for it, but the counter is commented out in `index.html`, so nothing is displayed.
 
 Everything runs under the **biankahaidu.music@gmail.com** Google account. Sign in to that account in your browser before starting.
 
@@ -43,17 +44,16 @@ formProvider: "appsscript",
 appsScriptUrl: "https://script.google.com/macros/s/……/exec",
 ```
 
-Commit, push, and once GitHub Pages has updated, place a test order on the live site. Afterwards, set the test row's **Állapot** to *Törölve* so it doesn't count as a taken copy.
+Commit, push, and once GitHub Pages has updated, place a test order on the live site. Afterwards, set the test row's **Állapot** to *Törölve* so it's clearly marked as not a real order.
 
 ## Day to day
 
 - **Állapot column:** each new order starts as *Foglalva* (reserved).
   - When the money arrives, set it to *Fizetve* (paid). The row turns green.
-  - If someone doesn't pay within 7 days, set it to *Törölve* (cancelled). The row turns grey and the copies become available again.
+  - If someone doesn't pay within 7 days, set it to *Törölve* (cancelled). The row turns grey. Filter the sheet to *Foglalva* and *Fizetve* to see how many records are actually spoken for.
 - **Don't delete rows.** Set them to *Törölve* instead, so the order history stays complete.
 - **Visszaigazoló email column:** shows when the confirmation went out. If it says `HIBA` (error), the order is saved but the buyer didn't get the email; contact them by hand.
 - **Számla column:** empty for now. It's reserved for the invoice number once the Billingo step is added.
-- The page's counter can be up to a minute behind, because the script caches it.
 
 ## Changing the script later
 
@@ -61,7 +61,7 @@ Edit `Code.gs` in this repo, paste it into the Apps Script editor again, then go
 
 This keeps the same URL. If you choose *New deployment* instead, you get a **new URL**, and the page would keep calling the old version.
 
-If you change prices, copy counts or the deadline, change them in **both** `SETTINGS` (in `Code.gs`) and `CONFIG` (in `index.html`).
+If you change prices, the per-order maximum or the deadline, change them in **both** `SETTINGS` (in `Code.gs`) and `CONFIG` (in `index.html`).
 
 ## Sender address
 
@@ -83,4 +83,8 @@ A free Gmail account can't sign mail for your own domain (DKIM), so these emails
 
 ## Limits
 
-A free Gmail account can send to about 100 recipients a day. Each order uses 2: the buyer's email and the notification. That's enough for 50 copies, even if most of them sell on the first day.
+A free Gmail account can send to about 100 recipients a day. Each order uses 2: the buyer's email and the notification. That means about **50 orders a day**. Over four weeks that's plenty for 200 records, but a busy launch day could hit the limit.
+
+When the limit is reached, orders are still saved; only the emails fail, and the **Visszaigazoló email** column shows `HIBA`. The limit resets within 24 hours, after which you can email those buyers by hand.
+
+To leave more room for buyers' emails, stop the notification emails: in `Code.gs`, comment out the `send_(SETTINGS.notifyTo, …)` call in `doPost`. Then use the spreadsheet's own alert instead (**Tools → Notification settings → Edit notifications**), which doesn't count against the limit.
