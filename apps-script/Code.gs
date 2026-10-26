@@ -14,7 +14,7 @@ const SETTINGS = {
   foxpostFee: 1200,
   homeDeliveryFee: 2500,
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
-  maxPerOrder: 3,
+  maxPerOrder: 5,
   deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
   beneficiary: "Martos Domonkos",

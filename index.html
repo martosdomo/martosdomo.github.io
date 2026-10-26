@@ -7,9 +7,9 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="img/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta name="description" content="A Brave Enough bakeliten: 50 kézzel számozott példány, ajándék analóg fotókkal. Foglalni november 22-ig lehet.">
+<meta name="description" content="A Brave Enough bakeliten: 50 kedvezményes, számozott példány. Előrendelés november 22-ig.">
 <meta property="og:title" content="Brave Enough – egy év után bakeliten">
-<meta property="og:description" content="50 kézzel számozott példány, ajándék analóg fotókkal. Foglalni november 22-ig lehet.">
+<meta property="og:description" content="A Brave Enough bakeliten: 50 kedvezményes, számozott példány. Előrendelés november 22-ig.">
 <meta property="og:image" content="img/cover.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,8 @@ const CONFIG = {
   totalCopies: 50,
   reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások (Apps Scripttel magától frissül)
   maxPerOrder: 5,                  // egy rendelésben maximum ennyi példány foglalható
-  deadline: "2026-11-22"            // ezen a napon éjfélig lehet foglalni
+  deadline: "2026-11-22",           // ezen a napon éjfélig lehet foglalni
+  listeningPartyDate: "2026-12-12"  // a lemezhallgató esemény napja (személyes átvétel); üresen hagyva a dátum kimarad a szövegből
 };
 </script>
 
@@ -233,6 +234,7 @@ const CONFIG = {
   .option:has(input:checked) { border-color: var(--umber); box-shadow: inset 0 0 0 1px var(--umber); }
   .option input { accent-color: var(--umber); margin: 0; }
   .option .cost { margin-left: auto; color: var(--bark); white-space: nowrap; }
+  .option-note { font-size: .88rem; color: var(--bark); margin: 4px 0 0; }
   .hidden { display: none !important; }
   .addr { display: grid; grid-template-columns: 9rem 1fr; gap: 8px; margin-bottom: 8px; }
   .field .opt { font-weight: 400; color: var(--bark); }
@@ -447,6 +449,7 @@ const CONFIG = {
           <label class="option"><input type="radio" name="atvetel" value="Személyesen Budapesten" checked> Személyesen, Budapesten <span class="cost">ingyenes</span></label>
           <label class="option"><input type="radio" name="atvetel" value="Foxpost automata"> Foxpost csomagautomata <span class="cost" data-foxpost-fee>+1 200 Ft</span></label>
           <label class="option"><input type="radio" name="atvetel" value="Foxpost házhozszállítás"> Házhozszállítás (Foxpost) <span class="cost" data-home-fee>+2 500 Ft</span></label>
+          <p class="option-note" id="pickupNote">Személyes átvétel a lemezhallgató eseményen vagy esetleg egyénileg egyeztetve.</p>
         </fieldset>
         <div class="field hidden" id="foxpostField">
           <label id="foxpostLabel">Válaszd ki a Foxpost automatát</label>
@@ -622,7 +625,15 @@ const CONFIG = {
     return cheap * CONFIG.price + (qty - cheap) * CONFIG.laterPrice + shipFee();
   };
   const finder = $("foxpostFinder");
+  // személyes átvételnél: mikor és hol (a dátum a CONFIG.listeningPartyDate-ből, pl. „december 12.”)
+  if (CONFIG.listeningPartyDate) {
+    const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
+    const month = ["január", "február", "március", "április", "május", "június", "július",
+      "augusztus", "szeptember", "október", "november", "december"][m - 1];
+    setText("pickupNote", `Személyes átvétel a lemezhallgató eseményen, ${month}\u00a0${d}.\u00a0napon vagy esetleg egyénileg egyeztetve.`);
+  }
   const update = () => {
+    $("pickupNote").classList.toggle("hidden", isFoxpost() || isHome());
     $("foxpostField").classList.toggle("hidden", !isFoxpost());
     if (isFoxpost() && !finder.src) finder.src = finder.dataset.src;  // csak akkor töltjük be, ha kell
     $("homeField").classList.toggle("hidden", !isHome());
