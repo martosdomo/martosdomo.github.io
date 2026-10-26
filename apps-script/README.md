@@ -79,7 +79,7 @@ To make `info@biankahaidu.com` the actual sender:
 
 A free Gmail account can't sign mail for your own domain (DKIM), so these emails are more likely to land in spam than ones sent straight from the Gmail address. Send `testEmail` to a non-Gmail address too, for example on [mail-tester.com](https://www.mail-tester.com), and check where it lands. If it ends up in spam, undo the "Send mail as" step; the script then falls back to the Gmail address automatically.
 
-**Notification gotcha:** if info@ forwards to this same Gmail account, Gmail may file the new-order notifications only under *Sent* and *All Mail*, not the Inbox. If they don't show up, set `notifyTo` in `Code.gs` to `biankahaidu.music@gmail.com`.
+**Notification address:** the new-order notifications go straight to `biankahaidu.music@gmail.com` (`notifyTo` in `Code.gs`). Sending them to info@, which forwards back into the same Gmail, made each one appear twice: the sent copy and the forwarded copy.
 
 ## Limits
 

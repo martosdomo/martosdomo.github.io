@@ -22,7 +22,8 @@ const SETTINGS = {
   revolutUser: "martosd",
   fromAddress: "info@biankahaidu.com", // ha a Gmailben be van állítva küldő címként; különben a Gmail-címről megy, erre a válaszcímmel
   senderName: "biankahaidu",
-  notifyTo: "info@biankahaidu.com",    // ide jön az értesítő minden új foglalásról
+  notifyTo: "biankahaidu.music@gmail.com", // ide jön az értesítő minden új foglalásról; közvetlenül a Gmailbe,
+                                      // mert az info@ címre küldve (ami ide továbbít) duplán jelent meg
   sheetName: "Rendelések",
   timeZone: "Europe/Budapest"
 };
