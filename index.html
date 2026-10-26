@@ -630,7 +630,7 @@ const CONFIG = {
     const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
     const month = ["január", "február", "március", "április", "május", "június", "július",
       "augusztus", "szeptember", "október", "november", "december"][m - 1];
-    setText("pickupNote", `Személyes átvétel a lemezhallgató eseményen, ${month}\u00a0${d}.\u00a0napon vagy esetleg egyénileg egyeztetve.`);
+    setText("pickupNote", `Személyes átvétel a lemezhallgató eseményen, (${month} ${d}.) vagy esetleg egyénileg egyeztetve.`);
   }
   const update = () => {
     $("pickupNote").classList.toggle("hidden", isFoxpost() || isHome());
