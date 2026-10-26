@@ -11,8 +11,8 @@
 const SETTINGS = {
   price: 10000,                       // az első totalCopies (számozott) példány ára
   laterPrice: 12000,                  // utána ennyi
-  foxpostFee: 1900,
-  homeDeliveryFee: 2700,
+  foxpostFee: 1200,
+  homeDeliveryFee: 2500,
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 3,
   deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni

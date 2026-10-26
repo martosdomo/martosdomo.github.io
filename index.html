@@ -31,8 +31,8 @@ const CONFIG = {
   bandcampAlbumId: "3819530810",            // a Bandcamp albumazonosítója (embed módhoz; a Share / Embed kódban: album=XXXXXXX)
   price: 10000,                     // támogatás / lemez most
   laterPrice: 12000,                // későbbi ár
-  foxpostFee: 1900,                 // Foxpost automatába
-  homeDeliveryFee: 2700,            // Foxpost házhozszállítás
+  foxpostFee: 1200,                 // Foxpost automatába
+  homeDeliveryFee: 2500,            // Foxpost házhozszállítás
   totalCopies: 50,
   reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások (Apps Scripttel magától frissül)
   maxPerOrder: 5,                  // egy rendelésben maximum ennyi példány foglalható
@@ -442,8 +442,8 @@ const CONFIG = {
         <fieldset class="field">
           <legend>Átvétel</legend>
           <label class="option"><input type="radio" name="atvetel" value="Személyesen Budapesten" checked> Személyesen, Budapesten <span class="cost">ingyenes</span></label>
-          <label class="option"><input type="radio" name="atvetel" value="Foxpost automata"> Foxpost csomagautomata <span class="cost" data-foxpost-fee>+1 900 Ft</span></label>
-          <label class="option"><input type="radio" name="atvetel" value="Foxpost házhozszállítás"> Házhozszállítás (Foxpost) <span class="cost" data-home-fee>+2 700 Ft</span></label>
+          <label class="option"><input type="radio" name="atvetel" value="Foxpost automata"> Foxpost csomagautomata <span class="cost" data-foxpost-fee>+1 200 Ft</span></label>
+          <label class="option"><input type="radio" name="atvetel" value="Foxpost házhozszállítás"> Házhozszállítás (Foxpost) <span class="cost" data-home-fee>+2 500 Ft</span></label>
         </fieldset>
         <div class="field hidden" id="foxpostField">
           <label id="foxpostLabel">Válaszd ki a Foxpost automatát</label>
