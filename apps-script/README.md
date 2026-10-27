@@ -4,7 +4,9 @@
 
 1. adds a row to the **Rendelések** sheet (order number `BE-001`, `BE-002`, …),
 2. emails the buyer everything they entered, plus the amount, the IBAN, a Revolut link and the 7-day payment deadline,
-3. emails a notification to `info@biankahaidu.com`.
+3. emails a notification to `biankahaidu.music@gmail.com`.
+
+When you set an order's **Állapot** to *Fizetve*, the buyer automatically gets a second email confirming the payment, with a note that the invoice and the record follow in December.
 
 It refuses orders after the deadline. Prices are recalculated on the server, so a tampered form can't change the amount.
 
@@ -23,11 +25,13 @@ Everything runs under the **biankahaidu.music@gmail.com** Google account. Sign i
 1. In the toolbar's function dropdown, pick **`setup`** and press **Run**.
 2. Google asks for permission. Choose the account, then:
    - You'll see "Google hasn't verified this app". That's expected for your own script. Click **Advanced → Go to … (unsafe)**.
-   - Then click **Allow**. The script needs to manage the spreadsheet and send email from Gmail.
+   - Then click **Allow**. The script needs to manage the spreadsheet, send email from Gmail and install a trigger.
 3. Back in the spreadsheet you should see a **Rendelések** tab with a header row.
 
+`setup` also installs the trigger that sends the payment confirmation (you can see it under ⏰ **Triggers** in the left sidebar as `onStatusEdit`). It runs as the account that ran `setup`, so run it from biankahaidu.music@gmail.com.
+
 ### 3. Send yourself a test email
-Pick **`testEmail`** in the dropdown and press **Run**. A sample confirmation arrives at biankahaidu.music@gmail.com. The log at the bottom says which address it was sent from (see "Sender address" below).
+Pick **`testEmail`** in the dropdown and press **Run**. Two sample emails (the order confirmation and the payment confirmation) arrive at biankahaidu.music@gmail.com. The log at the bottom says which address it was sent from (see "Sender address" below).
 
 ### 4. Publish it as a web app
 1. Click **Deploy → New deployment**, then the ⚙️ next to "Select type" → **Web app**.
@@ -49,16 +53,18 @@ Commit, push, and once GitHub Pages has updated, place a test order on the live 
 ## Day to day
 
 - **Állapot column:** each new order starts as *Foglalva* (reserved).
-  - When the money arrives, set it to *Fizetve* (paid). The row turns green.
+  - When the money arrives, set it to *Fizetve* (paid). The row turns green, and within a few seconds the buyer gets the payment confirmation email. Only switch a row to *Fizetve* once you've seen the money: the email can't be called back.
   - If someone doesn't pay within 7 days, set it to *Törölve* (cancelled). The row turns grey. Filter the sheet to *Foglalva* and *Fizetve* to see how many records are actually spoken for.
 - **Don't delete rows.** Set them to *Törölve* instead, so the order history stays complete.
 - **Visszaigazoló email column:** shows when the confirmation went out. If it says `HIBA` (error), the order is saved but the buyer didn't get the email; contact them by hand.
 - **Számla column:** stays empty until December. When the records are ready, issue each paid order's invoice in the NAV Online Számla app, email it to the buyer and enter the invoice number here.
-- **Payment confirmation:** when you set an order to *Fizetve*, send the buyer a short confirmation email by hand. The script only sends the email with the payment details at the time of ordering.
+- **Fizetés visszaigazolva column:** shows when the payment confirmation went out. Each buyer gets it only once, even if the status is switched back and forth. If it says `HIBA`, set the status to something else and back to *Fizetve* to try again.
 
 ## Changing the script later
 
 Edit `Code.gs` in this repo, paste it into the Apps Script editor again, then go to **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
+
+If the update adds a column or a trigger (like the payment confirmation did), also run **`setup`** once more. It's safe on an existing sheet: it only rewrites the header row and the formatting, and adds the trigger if it's missing. Approve the new permission if Google asks.
 
 This keeps the same URL. If you choose *New deployment* instead, you get a **new URL**, and the page would keep calling the old version.
 
@@ -84,8 +90,8 @@ A free Gmail account can't sign mail for your own domain (DKIM), so these emails
 
 ## Limits
 
-A free Gmail account can send to about 100 recipients a day. Each order uses 2: the buyer's email and the notification. That means about **50 orders a day**. Over four weeks that's plenty for 200 records, but a busy launch day could hit the limit.
+A free Gmail account can send to about 100 recipients a day. Each order uses 3: the buyer's order email, the notification, and later the payment confirmation. That means about **30 orders a day**. Over four weeks that's plenty, but a busy launch day could hit the limit.
 
-When the limit is reached, orders are still saved; only the emails fail, and the **Visszaigazoló email** column shows `HIBA`. The limit resets within 24 hours, after which you can email those buyers by hand.
+When the limit is reached, orders are still saved; only the emails fail, and the **Visszaigazoló email** or **Fizetés visszaigazolva** column shows `HIBA`. The limit resets within 24 hours. After that, email the order-confirmation buyers by hand, and retry the payment confirmations by toggling the status.
 
 To leave more room for buyers' emails, stop the notification emails: in `Code.gs`, comment out the `send_(SETTINGS.notifyTo, …)` call in `doPost`. Then use the spreadsheet's own alert instead (**Tools → Notification settings → Edit notifications**), which doesn't count against the limit.

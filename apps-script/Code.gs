@@ -3,6 +3,7 @@
    A „Rendelések” táblázathoz kötött szkript, webalkalmazásként telepítve.
    - doPost: az oldal űrlapja ide küldi a foglalást → új sor a táblázatban,
      visszaigazoló email a vevőnek, értesítő email nekünk
+   - onStatusEdit: ha egy sor állapotát „Fizetve”-re állítjuk, a vevő megkapja a fizetés visszaigazolását
    - doGet: az oldal innen kérdezi le, hány példány foglalt
    Telepítés és frissítés: apps-script/README.md
    ========================================================== */
@@ -16,6 +17,7 @@ const SETTINGS = {
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 5,
   deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni
+  listeningPartyDate: "2026-12-12",   // itt lehet személyesen átvenni a lemezt (a fizetés visszaigazolásában)
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
   beneficiary: "Martos Domonkos",
   iban: "HU46117730540127238700000000",
@@ -58,7 +60,8 @@ const COLUMNS = [
   ["newsletter", "Hírlevél"],
   ["note", "Megjegyzés"],
   ["emailSent", "Visszaigazoló email"],
-  ["invoice", "Számla"]
+  ["invoice", "Számla"],
+  ["paidSent", "Fizetés visszaigazolva"]  // a végére került, hogy a meglévő sorok oszlopai ne csússzanak el
 ];
 const COL = Object.fromEntries(COLUMNS.map(([key], i) => [key, i + 1]));  // 1-től számozva
 
@@ -113,7 +116,7 @@ function doPost(e) {
   let sent;
   try {
     send_(order.email, confirmationMail_(order));
-    sent = Utilities.formatDate(new Date(), SETTINGS.timeZone, "yyyy-MM-dd HH:mm");
+    sent = stamp_();
   } catch (err) {
     sent = "HIBA: " + err.message;
   }
@@ -130,6 +133,37 @@ function doPost(e) {
 // a táblázat kézi szerkesztése (pl. „Törölve” állapot) után az oldal azonnal friss darabszámot kapjon
 function onEdit(e) {
   if (e && e.range.getSheet().getName() === SETTINGS.sheetName) CacheService.getScriptCache().remove("reserved");
+}
+
+// ha egy sor állapota „Fizetve” lesz, a vevő emailt kap a befizetésről. Az egyszerű onEdit nem küldhet emailt,
+// ezért ezt a setup telepíti külön (telepíthető) triggerként. Soronként csak egyszer megy ki: az időpontot a
+// „Fizetés visszaigazolva” oszlopba írjuk, és ha az nem üres (vagy nem HIBA), többet nem küldjük.
+function onStatusEdit(e) {
+  if (!e || e.range.getSheet().getName() !== SETTINGS.sheetName) return;
+  const r = e.range, first = Math.max(r.getRow(), 2), last = r.getLastRow();
+  if (last < first || r.getColumn() > COL.status || r.getLastColumn() < COL.status) return;
+
+  // két gyors egymás utáni szerkesztés se küldje el kétszer
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = r.getSheet();
+    sheet.getRange(first, 1, last - first + 1, COLUMNS.length).getValues().forEach((values, i) => {
+      const o = Object.fromEntries(COLUMNS.map(([key], j) => [key, values[j]]));
+      if (o.status !== STATUS.paid || (o.paidSent && !String(o.paidSent).startsWith("HIBA"))) return;
+      let sent;
+      try {
+        send_(o.email, paidMail_(o));
+        sent = stamp_();
+      } catch (err) {
+        sent = "HIBA: " + err.message;
+      }
+      sheet.getRange(first + i, COL.paidSent).setValue(sent);
+    });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 
@@ -203,7 +237,7 @@ function confirmationMail_(o) {
   const due = new Date(o.created.getTime() + SETTINGS.paymentDays * 864e5);
   const revolut = `https://revolut.me/${SETTINGS.revolutUser}?currency=HUF&amount=${o.total * 100}` +
     `&note=${encodeURIComponent(o.reference.slice(0, 64))}`;
-  const first = o.name.split(" ").slice(-1)[0] || o.name;
+  const first = firstName_(o);
   const payment = [
     ["Összeg", ft_(o.total)],
     ["Kedvezményezett", SETTINGS.beneficiary],
@@ -237,6 +271,43 @@ function confirmationMail_(o) {
     <p>Köszönjük, hogy támogatsz minket!<br>biankahaidu</p>`);
 
   return { subject: `Megkaptuk a foglalásod – Brave Enough vinyl (${o.id})`, text, html };
+}
+
+function paidMail_(o) {
+  const first = firstName_(o);
+  const details = [
+    ["Rendelésszám", o.id],
+    ["Darabszám", o.qty + " db"],
+    ["Átvétel", o.delivery],
+    ["Foxpost automata", o.foxpost],
+    ["Szállítási cím", o.shipping],
+    ["Befizetve", ft_(o.total)]
+  ].filter(([, v]) => v);
+  const intro = `Megérkezett a befizetésed, köszönjük! A Brave Enough vinyl előrendelésed ezzel végleges.`;
+  const next = `A lemezek várhatóan december elején készülnek el. Ekkor emailben elküldjük a számlát, és ${handover_(o)}`;
+  const ask = `Ha kérdésed van, csak válaszolj erre az emailre.`;
+
+  const text = [
+    `Szia ${first}!`, "", intro, "", lines_(details), "", next, "", ask, "", "Köszönjük, hogy támogatsz minket!", "biankahaidu"
+  ].join("\n");
+
+  const html = page_(`
+    <p>Szia ${esc_(first)}!</p>
+    <p>${esc_(intro)}</p>
+    ${table_(details)}
+    <p>${esc_(next)}</p>
+    <p>${esc_(ask)}</p>
+    <p>Köszönjük, hogy támogatsz minket!<br>biankahaidu</p>`);
+
+  return { subject: `Megérkezett a befizetésed – Brave Enough vinyl (${o.id})`, text, html };
+}
+
+// hogyan jut el a lemez a vevőhöz, az átvételi mód szerint (a DELIVERY_FEES kulcsai)
+function handover_(o) {
+  if (o.delivery === "Foxpost automata") return "feladjuk a lemezt a választott Foxpost automatába.";
+  if (o.delivery === "Foxpost házhozszállítás") return "feladjuk a lemezt a megadott címre.";
+  return `a lemezt a ${huDate_(new Date(SETTINGS.listeningPartyDate))}-i lemezhallgató eseményen veheted át, ` +
+    `vagy egyeztetünk egy másik időpontot.`;
 }
 
 function notificationMail_(o) {
@@ -299,9 +370,11 @@ function sheet_() {
 // a felhasználói szöveg ne fusson le képletként (pl. „+36…” vagy „=…”)
 const cell_ = v => typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v === undefined ? "" : v;
 
+const firstName_ = o => o.name.split(" ").slice(-1)[0] || o.name;  // magyar névsorrend: a keresztnév a végén
 const billingAddress_ = o => `${o.billZip} ${o.billCity}, ${o.billStreet}`;
 const ft_ = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ft";
 const esc_ = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const stamp_ = () => Utilities.formatDate(new Date(), SETTINGS.timeZone, "yyyy-MM-dd HH:mm");
 const today_ = () => Utilities.formatDate(new Date(), SETTINGS.timeZone, "yyyy-MM-dd");
 const huDate_ = d => {
   const [y, m, day] = Utilities.formatDate(d, SETTINGS.timeZone, "yyyy-M-d").split("-");
@@ -312,7 +385,7 @@ const json_ = obj => ContentService.createTextOutput(JSON.stringify(obj)).setMim
 
 /* ---------- egyszer futtatandó / tesztelő függvények (a szerkesztőből) ---------- */
 
-// létrehozza és beállítja a „Rendelések” lapot; többször is futtatható
+// létrehozza és beállítja a „Rendelések” lapot, és telepíti a fizetés-visszaigazoló triggert; többször is futtatható
 function setup() {
   const ss = SpreadsheetApp.getActive();
   ss.setSpreadsheetTimeZone(SETTINGS.timeZone);
@@ -335,9 +408,13 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(`=${statusCell}="${STATUS.cancelled}"`)
       .setBackground("#eeeeee").setFontColor("#999999").setRanges([all]).build()
   ]);
+
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "onStatusEdit")) {
+    ScriptApp.newTrigger("onStatusEdit").forSpreadsheet(ss).onEdit().create();
+  }
 }
 
-// egy minta-visszaigazolót küld a saját Gmail-címedre (és közben elkéri a szükséges engedélyeket)
+// a két vevői emailt (foglalás, befizetés) mintaként elküldi a saját Gmail-címedre (és közben elkéri a szükséges engedélyeket)
 function testEmail() {
   const o = parseOrder_({
     nev: "Minta Bianka", email: Session.getEffectiveUser().getEmail(), telefon: "+36 30 123 4567",
@@ -348,6 +425,7 @@ function testEmail() {
   priceOrder_(o, 0);
   Object.assign(o, { id: "BE-TESZT", reference: `Brave Enough vinyl – ${o.name}`, created: new Date() });
   send_(o.email, confirmationMail_(o));
+  send_(o.email, paidMail_(o));
   Logger.log("Elküldve ide: " + o.email + (GmailApp.getAliases().indexOf(SETTINGS.fromAddress) !== -1
     ? ", feladó: " + SETTINGS.fromAddress
     : `. A(z) ${SETTINGS.fromAddress} még nincs beállítva küldő címként a Gmailben, ezért a Gmail-címről ment ki.`));
