@@ -449,7 +449,7 @@ const CONFIG = {
           <label class="option"><input type="radio" name="atvetel" value="Személyesen Budapesten" checked> Személyesen, Budapesten <span class="cost">ingyenes</span></label>
           <label class="option"><input type="radio" name="atvetel" value="Foxpost automata"> Foxpost csomagautomata <span class="cost" data-foxpost-fee>+1 200 Ft</span></label>
           <label class="option"><input type="radio" name="atvetel" value="Foxpost házhozszállítás"> Házhozszállítás (Foxpost) <span class="cost" data-home-fee>+2 500 Ft</span></label>
-          <p class="option-note" id="pickupNote">Személyes átvétel a lemezhallgató eseményen vagy esetleg egyénileg egyeztetve.</p>
+          <p class="option-note" id="pickupNote">Személyes átvétel a listening party-n vagy esetleg egyénileg egyeztetve.</p>
         </fieldset>
         <div class="field hidden" id="foxpostField">
           <label id="foxpostLabel">Válaszd ki a Foxpost automatát</label>
@@ -471,7 +471,7 @@ const CONFIG = {
           </fieldset>
         </div>
         <div class="field">
-          <label for="note">Megjegyzés (nem kötelező)</label>
+          <label for="note">Megjegyzés (pl. dedikálva kéred)</label>
           <textarea id="note" name="megjegyzes" rows="2"></textarea>
         </div>
         <div class="field consent">
@@ -630,7 +630,7 @@ const CONFIG = {
     const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
     const month = ["január", "február", "március", "április", "május", "június", "július",
       "augusztus", "szeptember", "október", "november", "december"][m - 1];
-    setText("pickupNote", `Személyes átvétel a lemezhallgató eseményen (${month} ${d}.), vagy esetleg egyénileg egyeztetve.`);
+    setText("pickupNote", `Személyes átvétel a listening party-n (${month} ${d}.), vagy esetleg egyénileg egyeztetve.`);
   }
   const update = () => {
     $("pickupNote").classList.toggle("hidden", isFoxpost() || isHome());
