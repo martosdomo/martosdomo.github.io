@@ -53,7 +53,8 @@ Commit, push, and once GitHub Pages has updated, place a test order on the live 
   - If someone doesn't pay within 7 days, set it to *Törölve* (cancelled). The row turns grey. Filter the sheet to *Foglalva* and *Fizetve* to see how many records are actually spoken for.
 - **Don't delete rows.** Set them to *Törölve* instead, so the order history stays complete.
 - **Visszaigazoló email column:** shows when the confirmation went out. If it says `HIBA` (error), the order is saved but the buyer didn't get the email; contact them by hand.
-- **Számla column:** empty for now. It's reserved for the invoice number once the Billingo step is added.
+- **Számla column:** stays empty until December. When the records are ready, issue each paid order's invoice in the NAV Online Számla app, email it to the buyer and enter the invoice number here.
+- **Payment confirmation:** when you set an order to *Fizetve*, send the buyer a short confirmation email by hand. The script only sends the email with the payment details at the time of ordering.
 
 ## Changing the script later
 

@@ -213,8 +213,8 @@ function confirmationMail_(o) {
   const intro = `Köszönjük, megkaptuk a Brave Enough vinyl előrendelésedet! Ezekkel az adatokkal rögzítettük:`;
   const payText = `Kérjük, ${huDate_(due)}-ig utald el a ${ft_(o.total)} összeget Revoluttal vagy banki átutalással, ` +
     `a lenti közleménnyel. Ha addig nem érkezik meg, a foglalást töröljük, és a példány újra foglalhatóvá válik.`;
-  const after = `Amint megérkezik az összeg, emailben visszaigazoljuk a rendelést, és elküldjük a számlát. ` +
-    `A lemezek várhatóan december elején érkeznek.`;
+  const after = `Amint megérkezik az összeg, emailben visszaigazoljuk a rendelést. ` +
+    `A lemezek várhatóan december elején készülnek el; a számlát ekkor állítjuk ki és küldjük el emailben.`;
   const fix = `Ha valamit elírtál, csak válaszolj erre az emailre, és javítjuk.`;
 
   const text = [
