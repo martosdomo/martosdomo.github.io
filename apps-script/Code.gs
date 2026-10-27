@@ -24,8 +24,7 @@ const SETTINGS = {
   revolutUser: "martosd",
   fromAddress: "info@biankahaidu.com", // ha a Gmailben be van állítva küldő címként; különben a Gmail-címről megy, erre a válaszcímmel
   senderName: "biankahaidu",
-  notifyTo: "biankahaidu.music@gmail.com", // ide jön az értesítő minden új foglalásról; közvetlenül a Gmailbe,
-                                      // mert az info@ címre küldve (ami ide továbbít) duplán jelent meg
+  notifyTo: "biankahaidu.music@gmail.com",    // ide jön az értesítő minden új foglalásról
   sheetName: "Rendelések",
   timeZone: "Europe/Budapest"
 };
@@ -270,7 +269,7 @@ function confirmationMail_(o) {
     <p>${esc_(fix)}</p>
     <p>Köszönjük, hogy támogatsz minket!<br>biankahaidu</p>`);
 
-  return { subject: `Megkaptuk a foglalásod – Brave Enough vinyl (${o.id})`, text, html };
+  return { subject: `Megkaptuk a rendelésed – Brave Enough vinyl (${o.id})`, text, html };
 }
 
 function paidMail_(o) {
