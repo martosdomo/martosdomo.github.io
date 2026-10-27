@@ -408,6 +408,16 @@ function setup() {
       .setBackground("#eeeeee").setFontColor("#999999").setRanges([all]).build()
   ]);
 
+  // akik a trigger bekapcsolása előtt lettek „Fizetve”, ne kapjanak utólag levelet, ha később hozzányúlunk az állapotukhoz
+  const last = sheet.getLastRow();
+  if (last >= 2) {
+    sheet.getRange(2, 1, last - 1, COLUMNS.length).getValues().forEach((r, i) => {
+      if (r[COL.status - 1] === STATUS.paid && !r[COL.paidSent - 1]) {
+        sheet.getRange(i + 2, COL.paidSent).setValue("nem küldtük (korábban fizetett)");
+      }
+    });
+  }
+
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "onStatusEdit")) {
     ScriptApp.newTrigger("onStatusEdit").forSpreadsheet(ss).onEdit().create();
   }

@@ -64,7 +64,7 @@ Commit, push, and once GitHub Pages has updated, place a test order on the live 
 
 Edit `Code.gs` in this repo, paste it into the Apps Script editor again, then go to **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
 
-If the update adds a column or a trigger (like the payment confirmation did), also run **`setup`** once more. It's safe on an existing sheet: it only rewrites the header row and the formatting, and adds the trigger if it's missing. Approve the new permission if Google asks.
+If the update adds a column or a trigger (like the payment confirmation did), also run **`setup`** once more. It's safe on an existing sheet: it only rewrites the header row and the formatting, and adds the trigger if it's missing. Orders that are already *Fizetve* when you run it get „nem küldtük (korábban fizetett)” in the **Fizetés visszaigazolva** column, so they never receive the payment confirmation afterwards. Approve the new permission if Google asks.
 
 This keeps the same URL. If you choose *New deployment* instead, you get a **new URL**, and the page would keep calling the old version.
 
