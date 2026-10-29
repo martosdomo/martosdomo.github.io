@@ -17,7 +17,8 @@ const SETTINGS = {
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 5,
   deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni
-  listeningPartyDate: "2026-12-12",   // itt lehet személyesen átvenni a lemezt (a fizetés visszaigazolásában)
+  listeningPartyDate: "",             // a listening party napja, pl. "2026-12-12": itt lehet személyesen átvenni a lemezt
+                                      // (a fizetés visszaigazolásában); üresen hagyva a dátum kimarad a szövegből
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
   beneficiary: "Martos Domonkos",
   iban: "HU46117730540127238700000000",
@@ -305,8 +306,10 @@ function paidMail_(o) {
 function handover_(o) {
   if (o.delivery === "Foxpost automata") return "feladjuk a lemezt a választott Foxpost automatába.";
   if (o.delivery === "Foxpost házhozszállítás") return "feladjuk a lemezt a megadott címre.";
-  return `a lemezt a ${huDate_(new Date(SETTINGS.listeningPartyDate))}-i lemezhallgató eseményen veheted át, ` +
-    `vagy egyeztetünk egy másik időpontot.`;
+  const [, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.test(SETTINGS.listeningPartyDate)
+    ? SETTINGS.listeningPartyDate.split("-").map(Number) : [];
+  const date = m ? ` (${MONTHS[m - 1]} ${d}.)` : "";
+  return `a lemezt a listening party-n${date} veheted át, vagy egyeztetünk egy másik időpontot.`;
 }
 
 function notificationMail_(o) {
