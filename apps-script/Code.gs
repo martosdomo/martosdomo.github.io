@@ -61,7 +61,8 @@ const COLUMNS = [
   ["note", "Megjegyzés"],
   ["emailSent", "Visszaigazoló email"],
   ["invoice", "Számla"],
-  ["paidSent", "Fizetés visszaigazolva"]  // a végére került, hogy a meglévő sorok oszlopai ne csússzanak el
+  ["paidSent", "Fizetés visszaigazolva"], // az új oszlopok a végére kerülnek, hogy a meglévő sorok oszlopai ne csússzanak el
+  ["source", "Forrás"]                    // honnan érkezett a vevő (a link utm_ címkéi vagy az előző oldal), csak nekünk
 ];
 const COL = Object.fromEntries(COLUMNS.map(([key], i) => [key, i + 1]));  // 1-től számozva
 
@@ -183,7 +184,8 @@ function parseOrder_(p) {
     foxpost: s("foxpost_automata"),
     shipping: "",
     note: s("megjegyzes"),
-    newsletter: p.hirlevel === "igen" ? "igen" : "nem"
+    newsletter: p.hirlevel === "igen" ? "igen" : "nem",
+    source: s("forras").slice(0, 200) || "ismeretlen"
   };
   if (!o.name) throw new Error("Add meg a neved.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) throw new Error("Az email cím nem tűnik helyesnek.");
@@ -314,9 +316,10 @@ function handover_(o) {
 
 function notificationMail_(o) {
   const sheetUrl = SpreadsheetApp.getActive().getUrl();
-  const text = [lines_(orderLines_(o)), "", `Közlemény: ${o.reference}`, "", `Táblázat: ${sheetUrl}`].join("\n");
+  const lines = orderLines_(o).concat([["Közlemény", o.reference], ["Forrás", o.source]]);
+  const text = [lines_(lines), "", `Táblázat: ${sheetUrl}`].join("\n");
   const html = page_(`
-    ${table_(orderLines_(o).concat([["Közlemény", o.reference]]))}
+    ${table_(lines)}
     <p><a href="${esc_(sheetUrl)}">Megnyitás a táblázatban</a></p>`);
   return { subject: `Új vinyl-előrendelés – ${o.id} – ${o.name} (${o.qty} db)`, text, html };
 }

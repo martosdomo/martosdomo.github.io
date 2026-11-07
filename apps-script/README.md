@@ -58,6 +58,9 @@ Commit, push, and once GitHub Pages has updated, place a test order on the live 
 - **Don't delete rows.** Set them to *Törölve* instead, so the order history stays complete.
 - **Visszaigazoló email column:** shows when the confirmation went out. If it says `HIBA` (error), the order is saved but the buyer didn't get the email; contact them by hand.
 - **Számla column:** stays empty until December. When the records are ready, issue each paid order's invoice in the NAV Online Számla app, email it to the buyer and enter the invoice number here.
+- **Forrás column:** where the buyer came from. It's read from the link's `utm_` tags (e.g. `ig / paid / preorder / Ad A`), or from the previous site (e.g. `google.com`), or it says `közvetlen` (typed in or bookmarked) or `meta (címke nélkül)` (an untagged Facebook/Instagram link). Count it with a filter or a pivot table. It appears in the notification email, not in the buyer's.
+  - Tag the Meta ad in Ads Manager → the ad → Tracking → URL parameters: `utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=preorder&utm_content={{ad.name}}`.
+  - Tag your own links by hand, e.g. `biankahaidu.com/?utm_source=ig_bio`, `?utm_source=ig_story`, `?utm_source=fb_post`.
 - **Fizetés visszaigazolva column:** shows when the payment confirmation went out. Each buyer gets it only once, even if the status is switched back and forth. If it says `HIBA`, set the status to something else and back to *Fizetve* to try again.
 
 ## Changing the script later

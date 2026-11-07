@@ -511,6 +511,7 @@ const CONFIG = {
           <label class="check"><input type="checkbox" name="hirlevel" value="igen"> <span>Szeretnék feliratkozni a biankahaidu hírlevélre és elsőként értesülni az újdonságokról.</span></label>
         </div>
         <input type="hidden" name="vegosszeg" id="totalField">
+        <input type="hidden" name="forras" id="sourceField">
         <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off">
 
         <div class="total"><span>Fizetendő</span><strong id="total">10 000 Ft</strong></div>
@@ -656,6 +657,17 @@ const CONFIG = {
     const qty = +form.qty.value, cheap = Math.min(qty, discountLeft);
     return cheap * CONFIG.price + (qty - cheap) * CONFIG.laterPrice + shipFee();
   };
+  // honnan érkezett a látogató: a hirdetés / a saját linkjeink utm_ címkéiből, vagy az előző oldalból.
+  // Csak a foglalással együtt küldjük el, a böngészőben nem tároljuk (így nem kell hozzá süti-hozzájárulás).
+  $("sourceField").value = (() => {
+    const q = new URLSearchParams(location.search);
+    const utm = ["utm_source", "utm_medium", "utm_campaign", "utm_content"].map(k => q.get(k)).filter(Boolean);
+    if (utm.length) return utm.join(" / ");
+    if (q.has("fbclid")) return "meta (címke nélkül)";  // a Facebook és az Instagram minden kifelé mutató linkhez hozzáteszi
+    let ref = "";
+    try { ref = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch (e) {}
+    return ref && ref !== location.hostname ? ref : "közvetlen";
+  })().slice(0, 200);
   const finder = $("foxpostFinder");
   // személyes átvételnél: mikor és hol (a dátum a CONFIG.listeningPartyDate-ből, pl. „december 12.”)
   if (/^\d{4}-\d{2}-\d{2}$/.test(CONFIG.listeningPartyDate)) {
