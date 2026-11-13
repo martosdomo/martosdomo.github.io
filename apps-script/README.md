@@ -8,9 +8,9 @@
 
 When you set an order's **Állapot** to *Fizetve*, the buyer automatically gets a second email confirming the payment, with a note that the invoice and the record follow in December.
 
-It refuses orders after the deadline. Prices are recalculated on the server, so a tampered form can't change the amount.
+Until the deadline the first 50 copies are discounted. After it, orders are still accepted, at full price. Prices are recalculated on the server, so a tampered form can't change the amount.
 
-There's no copy limit: 200 records were pressed, so orders are only closed by the deadline, and the page doesn't show how many copies are left. The script can still report the number of reserved copies (`doGet`). The page asks for it, but the counter is commented out in `index.html`, so nothing is displayed.
+There's no copy limit: 200 records were pressed, so orders are never closed automatically, and the page doesn't show how many copies are left. The script can still report the number of reserved copies (`doGet`). The page asks for it, but the counter is commented out in `index.html`, so nothing is displayed.
 
 Everything runs under the **biankahaidu.music@gmail.com** Google account. Sign in to that account in your browser before starting.
 
