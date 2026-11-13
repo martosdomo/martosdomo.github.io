@@ -7,10 +7,10 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="img/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta name="description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, előrendelés november 22-ig.">
+<meta name="description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, kedvezményes előrendelés november 29-ig.">
 <link rel="canonical" href="https://biankahaidu.com/">
 <meta property="og:title" content="Brave Enough – egy év után bakeliten">
-<meta property="og:description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, előrendelés november 22-ig.">
+<meta property="og:description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, kedvezményes előrendelés november 29-ig.">
 <meta property="og:image" content="https://biankahaidu.com/img/cover.jpg">
 <meta property="og:url" content="https://biankahaidu.com/">
 <meta property="og:type" content="website">
@@ -345,7 +345,7 @@ const CONFIG = {
       <!-- <p class="sub">Gatefold kivitelt választottunk, a borító belső oldalán a dalszövegeket találjátok, Lázár Flóra csodálatos illusztrációival. Brown marbled vinyl lemez.</p> -->
       <!-- <p class="avail"><strong id="heroLeft">Még 40 példány elérhető</strong></p> -->
       <div class="countdown" id="countdown" role="timer" aria-label="Idő a foglalás végéig">
-        <p class="cd-label" id="cdLabel">Karácsony előtt már nálad lesz, ha november 22-ig megrendeled: </p>
+        <p class="cd-label" id="cdLabel">Karácsonyra már nálad lehet, ha most előrendeled! Kedvezményes eddig:  </p>
         <div class="cd-units" id="cdUnits">
           <div><b id="cdD">--</b><span>nap</span></div>
           <div><b id="cdH">--</b><span>óra</span></div>
@@ -440,7 +440,7 @@ const CONFIG = {
       <div class="copies">
         <p><strong id="copiesLeft">Még 50 példány előrendelhető</strong></p>
         <div class="tally" id="tally" aria-hidden="true"></div>
-        <p class="muted" id="deadlineText">November 22-ig</p>
+        <p class="muted" id="deadlineText">November 29-ig</p>
       </div>
 
       <!-- <ol class="steps">
@@ -627,13 +627,13 @@ const CONFIG = {
 
   const deadline = new Date(CONFIG.deadline + "T23:59:59");
   const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
-  setText("deadlineText", daysLeft > 1 ? `${daysLeft} nap van hátra`
-    : daysLeft === 1 ? "Ma van az utolsó nap" : "A foglalás lezárult");
+  setText("deadlineText", daysLeft > 1 ? `${daysLeft} napig kedvezményes`
+    : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "Teljes áron rendelhető");
   const tick = () => {
     const ms = deadline - new Date();
     if (ms <= 0) {
       $("cdUnits")?.classList.add("hidden");
-      setText("cdLabel", "A foglalás lezárult");
+      setText("cdLabel", "Teljes áron rendelhető");
       clearInterval(cdTimer);
       return;
     }
