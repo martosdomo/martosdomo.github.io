@@ -10,13 +10,14 @@
 
 // Az árak és a darabszámok egyezzenek az index.html CONFIG-jával!
 const SETTINGS = {
-  price: 10000,                       // az első totalCopies (számozott) példány ára
-  laterPrice: 12000,                  // utána ennyi
+  price: 10000,                       // a kedvezményes ár: az első totalCopies (számozott) példányra, a határidőig
+  laterPrice: 12000,                  // a teljes ár: a határidő után, vagy ha elfogytak a kedvezményes példányok
   foxpostFee: 1200,
   homeDeliveryFee: 2500,
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 5,
-  deadline: "2026-11-22",             // ezen a napon éjfélig (budapesti idő szerint) lehet foglalni
+  deadline: "2026-11-29",             // ezen a napon éjfélig (budapesti idő szerint) kedvezményes az ár; utána is lehet
+                                      // foglalni, teljes áron
   listeningPartyDate: "",             // a listening party napja, pl. "2026-12-12": itt lehet személyesen átvenni a lemezt
                                       // (a fizetés visszaigazolásában); üresen hagyva a dátum kimarad a szövegből
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
@@ -79,7 +80,6 @@ function doGet() {
 function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p._gotcha) return json_({ ok: true });  // a rejtett mezőt csak a robotok töltik ki: úgy teszünk, mintha sikerült volna
-  if (today_() > SETTINGS.deadline) return json_({ ok: false, error: "closed" });
 
   let order;
   try {
@@ -207,8 +207,10 @@ function parseOrder_(p) {
 }
 
 // az első totalCopies példány kedvezményes, utána a későbbi ár; egy rendelés át is lóghat a határon
+// a határidőig az első totalCopies példány kedvezményes (egy rendelés át is lóghat a határon), utána minden teljes áron
 function priceOrder_(o, reserved) {
-  const cheap = Math.max(0, Math.min(o.qty, SETTINGS.totalCopies - reserved)), full = o.qty - cheap;
+  const discountLeft = today_() > SETTINGS.deadline ? 0 : SETTINGS.totalCopies - reserved;
+  const cheap = Math.max(0, Math.min(o.qty, discountLeft)), full = o.qty - cheap;
   const fee = DELIVERY_FEES[o.delivery];
   o.total = cheap * SETTINGS.price + full * SETTINGS.laterPrice + fee;
   o.priceNote = [cheap && `${cheap} db × ${ft_(SETTINGS.price)}`, full && `${full} db × ${ft_(SETTINGS.laterPrice)}`,

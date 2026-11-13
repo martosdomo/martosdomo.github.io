@@ -71,7 +71,7 @@ const CONFIG = {
   totalCopies: 50,
   reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások (Apps Scripttel magától frissül)
   maxPerOrder: 5,                  // egy rendelésben maximum ennyi példány foglalható
-  deadline: "2026-11-29",           // ezen a napon éjfélig lehet foglalni
+  deadline: "2026-11-29",           // ezen a napon éjfélig kedvezményes az ár; utána is lehet foglalni, teljes áron
   listeningPartyDate: "2026-12-22"            // a listening party napja, pl. "2026-12-12" (személyes átvétel); üresen hagyva a dátum kimarad a szövegből
 };
 </script>
@@ -341,10 +341,10 @@ const CONFIG = {
     <div>
       <h1>Brave Enough</h1>
       <p class="by">Legyen a tiéd az első nagylemezünk bakeliten</p>
-      <p class="sub">Rendeld elő az 50 kedvezményes, számozott példány egyikét! </p>
+      <p class="sub" id="heroSub">Rendeld elő az 50 kedvezményes, számozott példány egyikét! </p>
       <!-- <p class="sub">Gatefold kivitelt választottunk, a borító belső oldalán a dalszövegeket találjátok, Lázár Flóra csodálatos illusztrációival. Brown marbled vinyl lemez.</p> -->
       <!-- <p class="avail"><strong id="heroLeft">Még 40 példány elérhető</strong></p> -->
-      <div class="countdown" id="countdown" role="timer" aria-label="Idő a foglalás végéig">
+      <div class="countdown" id="countdown" role="timer" aria-label="Idő a kedvezmény végéig">
         <p class="cd-label" id="cdLabel">Karácsonyra már nálad lehet, ha most előrendeled! Kedvezményes eddig:  </p>
         <div class="cd-units" id="cdUnits">
           <div><b id="cdD">--</b><span>nap</span></div>
@@ -532,12 +532,6 @@ const CONFIG = {
         <div class="pay-row"><span>Számlaszám (IBAN)</span><span><code id="payIban"></code><button class="copy" data-copy="payIban">Másolás</button></span></div>
         <div class="pay-row"><span>Közlemény</span><span><code id="payRef"></code><button class="copy" data-copy="payRef">Másolás</button></span></div>
       </div>
-
-      <!-- lezárult -->
-      <div class="card hidden" id="closedStep">
-        <h3>A foglalás lezárult</h3>
-        <p>Köszönjük a támogatást!</p>
-      </div>
     </div>
   </div>
 </section>
@@ -627,6 +621,8 @@ const CONFIG = {
 
   const deadline = new Date(CONFIG.deadline + "T23:59:59");
   const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
+  const discountOver = daysLeft <= 0;  // a határidő után is lehet foglalni, de már teljes áron
+  if (discountOver) setText("heroSub", "Rendeld elő most, és karácsonyra már nálad lehet!");
   setText("deadlineText", daysLeft > 1 ? `${daysLeft} napig kedvezményes`
     : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "Teljes áron rendelhető");
   const tick = () => {
@@ -651,8 +647,9 @@ const CONFIG = {
   const isFoxpost = () => form.atvetel.value === "Foxpost automata";
   const isHome = () => form.atvetel.value === "Foxpost házhozszállítás";
   const shipFee = () => isFoxpost() ? CONFIG.foxpostFee : isHome() ? CONFIG.homeDeliveryFee : 0;
-  // az első CONFIG.totalCopies (számozott) példány kedvezményes, utána a későbbi ár; egy rendelés át is lóghat a határon
-  let discountLeft = Math.max(CONFIG.totalCopies - CONFIG.reserved, 0);
+  // a határidőig az első CONFIG.totalCopies (számozott) példány kedvezményes, utána a későbbi ár; egy rendelés át is lóghat a határon.
+  // A határidő után minden példány teljes áron megy.
+  let discountLeft = discountOver ? 0 : Math.max(CONFIG.totalCopies - CONFIG.reserved, 0);
   const total = () => {
     const qty = +form.qty.value, cheap = Math.min(qty, discountLeft);
     return cheap * CONFIG.price + (qty - cheap) * CONFIG.laterPrice + shipFee();
@@ -708,15 +705,17 @@ const CONFIG = {
 
   /* ---- szabad példányok: először a CONFIG-ból, majd (Apps Scripttel) élőben a táblázatból ---- */
   const renderStock = reserved => {
-    const left = discountLeft = Math.max(CONFIG.totalCopies - reserved, 0);
+    const left = discountLeft = discountOver ? 0 : Math.max(CONFIG.totalCopies - reserved, 0);
     setText("copiesLeft", left > 0 ? `Még ${left} számozott, kedvezményes példány érhető el`
-      : "A számozott, kedvezményes példányok elfogytak");
+      : discountOver ? "A kedvezményes időszak lejárt" : "A számozott, kedvezményes példányok elfogytak");
     // a kedvezményes példányok után a későbbi ár a fő ár, áthúzott régi ár nélkül
     document.querySelectorAll("[data-price]").forEach(el => el.textContent = ft(left > 0 ? CONFIG.price : CONFIG.laterPrice));
     document.querySelectorAll(".price .was").forEach(el => el.classList.toggle("hidden", left === 0));
     document.querySelectorAll(".price-note").forEach(el =>
-      el.textContent = left > 0 ? "Kedvezményes, elővételes áron" : "A kedvezményes példányok elfogytak");
+      el.textContent = left > 0 ? "Kedvezményes, elővételes áron"
+        : discountOver ? "Előrendelés teljes áron" : "A kedvezményes példányok elfogytak");
     setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
+    $("tally")?.classList.toggle("hidden", discountOver);
     $("tally")?.replaceChildren(...Array.from({ length: CONFIG.totalCopies }, (_, i) => {
       const s = document.createElement("span");
       if (i >= CONFIG.totalCopies - left) s.className = "left";  // a foglalt (üres) karikák állnak elöl
@@ -726,12 +725,7 @@ const CONFIG = {
     form.qty.replaceChildren();
     for (let i = 1; i <= CONFIG.maxPerOrder; i++) form.qty.add(new Option(i + " db", i));
     form.qty.value = Math.min(picked, form.qty.options.length);
-    // a már elküldött foglalás fizetési adatait nem takarjuk el
-    // 200 lemez készült, ezért a számláló 0-nál sem zárja le a foglalást, csak a határidő
-    if (daysLeft <= 0 && $("payStep").classList.contains("hidden")) {
-      form.classList.add("hidden");
-      $("closedStep").classList.remove("hidden");
-    }
+    // 200 lemez készült, ezért a foglalás sosem zárul le magától: sem a számláló, sem a határidő nem zárja le
     update();
   };
   renderStock(CONFIG.reserved);
@@ -797,13 +791,13 @@ const CONFIG = {
       const json = await res.json().catch(() => ({}));
       console.log("[foglalás]", res.status, json);
       if (!res.ok || json.success === false || json.ok === false) throw Object.assign(new Error(json.message), { json });
-      // ha közben elfogytak a kedvezményes példányok, a szerver végösszege a mérvadó
+      // ha közben elfogytak a kedvezményes példányok vagy lejárt a kedvezmény, a szerver végösszege a mérvadó
       const changed = typeof json.total === "number" && json.total !== payAmount;
       if (changed) setPayAmount(json.total);
       setText("payStatus", (json.orderId
         ? `✓ Rögzítettük a foglalásod (${json.orderId}). A részleteket emailben is elküldtük; ha nem látod, nézd meg a spam mappát.`
         : "✓ Rögzítettük a foglalásod.") +
-        (changed ? ` Közben elfogytak a kedvezményes példányok, ezért a végösszeg ${ft(json.total)} lett; kérjük, ezt utald.` : ""));
+        (changed ? ` Közben lejárt a kedvezményes ár, ezért a végösszeg ${ft(json.total)} lett; kérjük, ezt utald.` : ""));
     } catch (ex) {
       // nem sikerült: vissza az űrlapra (a beírt adatok megmaradnak)
       const j = ex.json || {};
