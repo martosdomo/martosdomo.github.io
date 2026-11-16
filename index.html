@@ -58,7 +58,7 @@ const CONFIG = {
   formspreeId: "xvkzjzay",          // formspree.io → New form → az azonosító a /f/ után
   formSubject: "Új vinyl-előrendelés", // a foglalási emailek tárgya
   revolutUser: "martosd",    // revolut.me/<ez> (a @ nélkül)
-  iban: "HU46117730540127238700000000",  // a bankszámlaszám IBAN formátumban
+  iban: "HU46117730540127238700000000",  // a bankszámlaszám IBAN formátumban; az oldalon belföldi alakban jelenik meg (11773054-01272387-00000000)
   beneficiary: "Martos Domonkos",
   contactEmail: "info@biankahaidu.com",
   listenMode: "embed",              // "link" = gomb a Bandcamp-oldalra, "embed" = beágyazott lejátszó, "off" = nincs
@@ -529,7 +529,7 @@ const CONFIG = {
         <a class="btn" id="revolutBtn" href="#" target="_blank" rel="noopener">Fizetés kártyával</a>
         <p class="or">vagy banki átutalással</p>
         <div class="pay-row"><span>Kedvezményezett</span><span><code id="payBenef"></code></span></div>
-        <div class="pay-row"><span>Számlaszám (IBAN)</span><span><code id="payIban"></code><button class="copy" data-copy="payIban">Másolás</button></span></div>
+        <div class="pay-row"><span>Számlaszám</span><span><code id="payIban"></code><button class="copy" data-copy="payIban" data-digits>Másolás</button></span></div>
         <div class="pay-row"><span>Közlemény</span><span><code id="payRef"></code><button class="copy" data-copy="payRef">Másolás</button></span></div>
       </div>
     </div>
@@ -829,7 +829,7 @@ const CONFIG = {
     const name = form.nev.value.trim();
     $("payName").textContent = name.split(" ").slice(-1)[0] || name;
     $("payBenef").textContent = CONFIG.beneficiary;
-    $("payIban").textContent = CONFIG.iban;
+    $("payIban").textContent = CONFIG.iban.replace(/\s/g, "").slice(4).match(/.{8}/g).join("-");  // belföldi alak: az IBAN 4. karaktere utáni 24 számjegy, 8-asával
     $("payRef").textContent = `Brave Enough vinyl – ${name}`;
     setPayAmount(total());
     form.classList.add("hidden");
@@ -840,7 +840,8 @@ const CONFIG = {
   }
 
   document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
-    navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => {
+    const text = $(b.dataset.copy).textContent;
+    navigator.clipboard.writeText("digits" in b.dataset ? text.replace(/\D/g, "") : text).then(() => {  // a számlaszámot kötőjelek nélkül, hogy minden banki appba beilleszthető legyen
       b.textContent = "Kimásolva";
       setTimeout(() => b.textContent = "Másolás", 1500);
     });

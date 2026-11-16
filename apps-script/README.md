@@ -3,7 +3,7 @@
 `Code.gs` receives the pre-order form. For every order it:
 
 1. adds a row to the **Rendelések** sheet (order number `BE-001`, `BE-002`, …),
-2. emails the buyer everything they entered, plus the amount, the IBAN, a Revolut link and the 7-day payment deadline,
+2. emails the buyer everything they entered, plus the amount, the bank account number (domestic format, from the IBAN in SETTINGS), a Revolut link and the 7-day payment deadline,
 3. emails a notification to `biankahaidu.music@gmail.com`.
 
 When you set an order's **Állapot** to *Fizetve*, the buyer automatically gets a second email confirming the payment, with a note that the invoice and the record follow in December.

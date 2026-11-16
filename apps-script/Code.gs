@@ -245,7 +245,7 @@ function confirmationMail_(o) {
   const payment = [
     ["Összeg", ft_(o.total)],
     ["Kedvezményezett", SETTINGS.beneficiary],
-    ["Számlaszám (IBAN)", SETTINGS.iban],
+    ["Számlaszám", account_()],
     ["Közlemény", o.reference]
   ];
   const intro = `Köszönjük, megkaptuk a Brave Enough vinyl előrendelésedet! Ezekkel az adatokkal rögzítettük:`;
@@ -379,6 +379,7 @@ const cell_ = v => typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v ===
 
 const firstName_ = o => o.name.split(" ").slice(-1)[0] || o.name;  // magyar névsorrend: a keresztnév a végén
 const billingAddress_ = o => `${o.billZip} ${o.billCity}, ${o.billStreet}`;
+const account_ = () => SETTINGS.iban.replace(/\s/g, "").slice(4).match(/.{8}/g).join("-");  // belföldi alak (8-8-8 számjegy)
 const ft_ = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ft";
 const esc_ = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const stamp_ = () => Utilities.formatDate(new Date(), SETTINGS.timeZone, "yyyy-MM-dd HH:mm");
