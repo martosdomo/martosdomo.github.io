@@ -227,7 +227,7 @@ const CONFIG = {
   .support-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: start; }
   .support-grid > * { min-width: 0; }
   .mockup-wrap { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; }
-  .price { font-weight: 700; font-size: clamp(2.6rem, 5vw, 3.4rem); letter-spacing: -.02em; line-height: 1; margin: 0 0 .7rem; }
+  .price { font-weight: 600; font-size: clamp(2.6rem, 5vw, 3.4rem); letter-spacing: -.02em; line-height: 1; margin: 0 0 .7rem; }
   .price .was { font-size: .5em; font-weight: 500; color: var(--bark); letter-spacing: 0; margin-left: .25em; text-decoration-thickness: 2px; }
   .price-note { color: var(--bark); margin-bottom: 2rem; }
   .perks { list-style: none; padding: 0; margin: 0 0 2.4rem; }
@@ -340,7 +340,7 @@ const CONFIG = {
       sizes="(max-width: 860px) 100vw, 560px" alt="A Brave Enough borítója és a márványozott barna lemez" width="1600" height="1075">
     <div>
       <h1>Brave Enough</h1>
-      <p class="by">Legyen a tiéd az első nagylemezünk bakeliten</p>
+      <p class="by">Az első nagylemezünk végre bakeliten</p>
       <p class="sub" id="heroSub">Rendeld elő az 50 kedvezményes, számozott példány egyikét! </p>
       <!-- <p class="sub">Gatefold kivitelt választottunk, a borító belső oldalán a dalszövegeket találjátok, Lázár Flóra csodálatos illusztrációival. Brown marbled vinyl lemez.</p> -->
       <!-- <p class="avail"><strong id="heroLeft">Még 40 példány elérhető</strong></p> -->
@@ -403,6 +403,10 @@ const CONFIG = {
   <div class="slider" id="slider" aria-roledescription="carousel" aria-label="Videó és fotók a tavalyi lemezbemutatóról">
       <div class="slides" id="slides">
         <div class="video">
+          <iframe src="https://www.youtube-nocookie.com/embed/WSUYI1XLvGA?enablejsapi=1&rel=0" title="biankahaidu – Brave Enough (Akvárium Lokál)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <img class="poster" src="https://i.ytimg.com/vi/WSUYI1XLvGA/maxresdefault.jpg" alt="">
+        </div>
+        <div class="video">
           <iframe src="https://www.youtube-nocookie.com/embed/NnsJy9gOoUk?enablejsapi=1&rel=0" title="biankahaidu – The Last Days (Akvárium Lokál)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
           <img class="poster" src="https://i.ytimg.com/vi/NnsJy9gOoUk/maxresdefault.jpg" alt="">
         </div>
@@ -428,7 +432,7 @@ const CONFIG = {
     <div>
       <!-- <h2>Előrendelés</h2> -->
       <p class="price"><span data-price>10 000 Ft</span> <s class="was" data-later-price>12 000 Ft</s></p>
-      <p class="price-note">Kedvezményes, elővételes áron</p>
+      <!-- <p class="price-note">Kedvezményes, elővételes áron</p> -->
 
       <ul class="perks">
         <li><em>Brave Enough</em> gatefold, brown marbled 140 g vinyl</li>
@@ -624,12 +628,12 @@ const CONFIG = {
   const discountOver = daysLeft <= 0;  // a határidő után is lehet foglalni, de már teljes áron
   if (discountOver) setText("heroSub", "Rendeld elő most, és karácsonyra már nálad lehet!");
   setText("deadlineText", daysLeft > 1 ? `${daysLeft} napig kedvezményes`
-    : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "Teljes áron rendelhető");
+    : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "");
   const tick = () => {
     const ms = deadline - new Date();
     if (ms <= 0) {
       $("cdUnits")?.classList.add("hidden");
-      setText("cdLabel", "Teljes áron rendelhető");
+      setText("cdLabel", "");
       clearInterval(cdTimer);
       return;
     }
@@ -707,13 +711,13 @@ const CONFIG = {
   const renderStock = reserved => {
     const left = discountLeft = discountOver ? 0 : Math.max(CONFIG.totalCopies - reserved, 0);
     setText("copiesLeft", left > 0 ? `Még ${left} számozott, kedvezményes példány érhető el`
-      : discountOver ? "A kedvezményes időszak lejárt" : "A számozott, kedvezményes példányok elfogytak");
+      : discountOver ? "" : "A számozott, kedvezményes példányok elfogytak");
     // a kedvezményes példányok után a későbbi ár a fő ár, áthúzott régi ár nélkül
     document.querySelectorAll("[data-price]").forEach(el => el.textContent = ft(left > 0 ? CONFIG.price : CONFIG.laterPrice));
     document.querySelectorAll(".price .was").forEach(el => el.classList.toggle("hidden", left === 0));
     document.querySelectorAll(".price-note").forEach(el =>
       el.textContent = left > 0 ? "Kedvezményes, elővételes áron"
-        : discountOver ? "Előrendelés teljes áron" : "A kedvezményes példányok elfogytak");
+        : discountOver ? "" : "");
     setText("heroLeft", left > 0 ? `Még ${left} példány elérhető` : "Minden példány elkelt");
     $("tally")?.classList.toggle("hidden", discountOver);
     $("tally")?.replaceChildren(...Array.from({ length: CONFIG.totalCopies }, (_, i) => {
@@ -865,7 +869,10 @@ const CONFIG = {
   track.prepend(...real.map(cloneOf));
   track.append(...real.map(cloneOf));
   const items = [...track.children];
-  const video = real[0].querySelector("iframe");
+  const videos = real.map(el => el.querySelector("iframe"));  // diánként: iframe vagy null
+  // megállítja az összes videót, kivéve a keep-edik dián lévőt
+  const pause = keep => videos.forEach((v, k) => k !== keep &&
+    v?.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*"));
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let pos = count, timer, watching = false, visible = false;
 
@@ -891,8 +898,8 @@ const CONFIG = {
     normalize();
     pos += d;
     render();
-    // ha elléptünk a videóról, álljon meg
-    if (pos % count !== 0) video.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+    // ha elléptünk egy videóról, álljon meg
+    pause(pos % count);
     restart();
   }
   function restart() {
@@ -904,7 +911,7 @@ const CONFIG = {
   items.forEach((el, k) => el.addEventListener("click", () => k !== pos && move(k - pos)));
   // ha valaki belekattint a videóba, többé nem lapozunk magától
   addEventListener("blur", () => setTimeout(() => {
-    if (document.activeElement === video) { watching = true; clearInterval(timer); }
+    if (videos.includes(document.activeElement)) { watching = true; clearInterval(timer); }
   }));
   document.querySelector(".controls .prev").addEventListener("click", () => move(-1));
   document.querySelector(".controls .next").addEventListener("click", () => move(1));
@@ -919,14 +926,13 @@ const CONFIG = {
     startX = null;
   });
   // az automatikus lapozás csak akkor fut, amikor a galéria látszik; minden érkezéskor a videóval indul
-  const pause = () => video.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible) {
       watching = false;
       pos = count;
       jump();
-    } else pause();
+    } else pause();  // minden videó megáll
     restart();
   }, { threshold: 0.6 }).observe(document.querySelector(".gallery"));
   jump();
