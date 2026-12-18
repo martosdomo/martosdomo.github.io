@@ -1,5 +1,5 @@
 /* ==========================================================
-   Brave Enough vinyl – előrendelések (Google Apps Script)
+   Brave Enough vinyl – rendelések (Google Apps Script)
    A „Rendelések” táblázathoz kötött szkript, webalkalmazásként telepítve.
    - doPost: az oldal űrlapja ide küldi a foglalást → új sor a táblázatban,
      visszaigazoló email a vevőnek, értesítő email nekünk
@@ -10,16 +10,20 @@
 
 // Az árak és a darabszámok egyezzenek az index.html CONFIG-jával!
 const SETTINGS = {
-  price: 10000,                       // a kedvezményes ár: az első totalCopies (számozott) példányra, a határidőig
-  laterPrice: 12000,                  // a teljes ár: a határidő után, vagy ha elfogytak a kedvezményes példányok
+  price: 10000,                       // a kedvezményes ár: az első totalCopies (számozott) példányra, a határidőig (már lejárt)
+  laterPrice: 12000,                  // a teljes ár: a határidő után, vagy ha elfogytak a kedvezményes példányok (a mostani ár)
   foxpostFee: 1200,
   homeDeliveryFee: 2500,
   totalCopies: 50,                    // ennyi számozott, kedvezményes példány van
   maxPerOrder: 5,
   deadline: "2026-11-29",             // ezen a napon éjfélig (budapesti idő szerint) kedvezményes az ár; utána is lehet
                                       // foglalni, teljes áron
-  listeningPartyDate: "",             // a listening party napja, pl. "2026-12-12": itt lehet személyesen átvenni a lemezt
-                                      // (a fizetés visszaigazolásában); üresen hagyva a dátum kimarad a szövegből
+  listeningPartyDate: "2026-12-22",   // a listening party napja: itt lehet személyesen átvenni a lemezt (a fizetés
+                                      // visszaigazolásában); üresen hagyva, vagy ha már elmúlt, egyeztetett átvételt írunk
+  listeningPartyVenue: "Beat on the Brat Vinyl & Bar, Budapest, Frankel Leó út 14, 1027",
+  listeningPartyVenueUrl: "https://maps.app.goo.gl/JcUQV6U7fDCmNQ4i7",
+  listeningPartyUrl: "https://www.facebook.com/events/2371029463650838/",
+  holidayShippingUntil: "2026-12-27", // eddig a napig a Foxpost-feladásnál jelezzük, hogy a csomag karácsony után érkezik
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
   beneficiary: "Martos Domonkos",
   iban: "HU46117730540127238700000000",
@@ -248,11 +252,11 @@ function confirmationMail_(o) {
     ["Számlaszám", account_()],
     ["Közlemény", o.reference]
   ];
-  const intro = `Köszönjük, megkaptuk a Brave Enough vinyl előrendelésedet! Ezekkel az adatokkal rögzítettük:`;
+  const intro = `Köszönjük, megkaptuk a Brave Enough vinyl rendelésedet! Ezekkel az adatokkal rögzítettük:`;
   const payText = `Kérjük, ${huDate_(due)}-ig utald el a ${ft_(o.total)} összeget Revoluttal vagy banki átutalással, ` +
     `a lenti közleménnyel. Ha addig nem érkezik meg, a foglalást töröljük, és a példány újra foglalhatóvá válik.`;
-  const after = `Amint megérkezik az összeg, emailben visszaigazoljuk a rendelést. ` +
-    `A lemezek várhatóan december elején készülnek el; a számlát ekkor állítjuk ki és küldjük el emailben.`;
+  const after = `Amint megérkezik az összeg, emailben visszaigazoljuk a rendelést, ` +
+    `és 1–2 munkanapon belül elküldjük a számlát.`;
   const fix = `Ha valamit elírtál, csak válaszolj erre az emailre, és javítjuk.`;
 
   const text = [
@@ -287,8 +291,8 @@ function paidMail_(o) {
     ["Szállítási cím", o.shipping],
     ["Befizetve", ft_(o.total)]
   ].filter(([, v]) => v);
-  const intro = `Megérkezett a befizetésed, köszönjük! A Brave Enough vinyl előrendelésed ezzel végleges.`;
-  const next = `A lemezek várhatóan december elején készülnek el. Ekkor emailben elküldjük a számlát, és ${handover_(o)}`;
+  const intro = `Megérkezett a befizetésed, köszönjük! A Brave Enough vinyl rendelésed ezzel végleges.`;
+  const next = `1–2 munkanapon belül emailben elküldjük a számlát, és ${handover_(o)}`;
   const ask = `Ha kérdésed van, csak válaszolj erre az emailre.`;
 
   const text = [
@@ -308,12 +312,19 @@ function paidMail_(o) {
 
 // hogyan jut el a lemez a vevőhöz, az átvételi mód szerint (a DELIVERY_FEES kulcsai)
 function handover_(o) {
-  if (o.delivery === "Foxpost automata") return "feladjuk a lemezt a választott Foxpost automatába.";
-  if (o.delivery === "Foxpost házhozszállítás") return "feladjuk a lemezt a megadott címre.";
-  const [, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.test(SETTINGS.listeningPartyDate)
-    ? SETTINGS.listeningPartyDate.split("-").map(Number) : [];
-  const date = m ? ` (${MONTHS[m - 1]} ${d}.)` : "";
-  return `a lemezt a listening party-n${date} veheted át, vagy egyeztetünk egy másik időpontot.`;
+  const holiday = today_() <= SETTINGS.holidayShippingUntil ? " Az ünnepek miatt a csomag várhatóan karácsony után érkezik meg." : "";
+  if (o.delivery === "Foxpost automata") return "feladjuk a lemezt a választott Foxpost automatába." + holiday;
+  if (o.delivery === "Foxpost házhozszállítás") return "feladjuk a lemezt a megadott címre." + holiday;
+
+  // személyes átvétel: a listening party-n, vagy ha az már elmúlt (vagy nincs megadva), egyeztetett időpontban
+  const party = /^\d{4}-\d{2}-\d{2}$/.test(SETTINGS.listeningPartyDate) && today_() <= SETTINGS.listeningPartyDate;
+  if (!party) return "a lemezt személyesen, Budapesten veheted át: válaszolj erre az emailre, és egyeztetünk egy időpontot.";
+  const [, m, d] = SETTINGS.listeningPartyDate.split("-").map(Number);
+  const v = SETTINGS.listeningPartyVenue, vUrl = SETTINGS.listeningPartyVenueUrl;
+  const venue = v ? `, helyszín: ${v}${vUrl ? ` (${vUrl})` : ""}` : "";
+  const link = SETTINGS.listeningPartyUrl ? ` Részletek az eseményben: ${SETTINGS.listeningPartyUrl}` : "";
+  return `a lemezt a listening party-n (${MONTHS[m - 1]} ${d}.)${venue} veheted át ` +
+    `(ha nem volna jó, egyeztessünk egy másik időpontot).${link}`;
 }
 
 function notificationMail_(o) {
@@ -323,7 +334,7 @@ function notificationMail_(o) {
   const html = page_(`
     ${table_(lines)}
     <p><a href="${esc_(sheetUrl)}">Megnyitás a táblázatban</a></p>`);
-  return { subject: `Új vinyl-előrendelés – ${o.id} – ${o.name} (${o.qty} db)`, text, html };
+  return { subject: `Új vinyl-rendelés – ${o.id} – ${o.name} (${o.qty} db)`, text, html };
 }
 
 function orderLines_(o) {

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brave Enough vinyl előrendelés | biankahaidu</title>
+<title>Brave Enough vinyl | biankahaidu</title>
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="img/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta name="description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, kedvezményes előrendelés november 29-ig.">
+<meta name="description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten: gatefold, márványozott barna vinyl, bónusz dallal. Rendeld meg most!">
 <link rel="canonical" href="https://biankahaidu.com/">
 <meta property="og:title" content="Brave Enough – egy év után bakeliten">
-<meta property="og:description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten. 50 kedvezményes, számozott példány, kedvezményes előrendelés november 29-ig.">
+<meta property="og:description" content="biankahaidu – a Brave Enough című első nagylemezünk bakeliten: gatefold, márványozott barna vinyl, bónusz dallal. Rendeld meg most!">
 <meta property="og:image" content="https://biankahaidu.com/img/cover.jpg">
 <meta property="og:url" content="https://biankahaidu.com/">
 <meta property="og:type" content="website">
@@ -56,7 +56,7 @@ const CONFIG = {
   appsScriptUrl: "https://script.google.com/macros/s/AKfycbxB5EGHrFZcsv4ff2ELnrloJhvpMSJ7h-yzHonU8-UigfCK-K08368tcmgpoPcLEvoyMg/exec",                // az Apps Script webalkalmazás URL-je (…/exec); ebből jön az élő foglalt darabszám is
   web3formsKey: "c064dad6-d352-477b-88a7-2b9c7f419af7",                 // web3forms.com → email megadása → a kapott Access Key
   formspreeId: "xvkzjzay",          // formspree.io → New form → az azonosító a /f/ után
-  formSubject: "Új vinyl-előrendelés", // a foglalási emailek tárgya
+  formSubject: "Új vinyl-rendelés", // a foglalási emailek tárgya
   revolutUser: "martosd",    // revolut.me/<ez> (a @ nélkül)
   iban: "HU46117730540127238700000000",  // a bankszámlaszám IBAN formátumban; az oldalon belföldi alakban jelenik meg (11773054-01272387-00000000)
   beneficiary: "Martos Domonkos",
@@ -64,15 +64,17 @@ const CONFIG = {
   listenMode: "embed",              // "link" = gomb a Bandcamp-oldalra, "embed" = beágyazott lejátszó, "off" = nincs
   bandcampUrl: "https://biankahaidu.bandcamp.com/album/brave-enough",  // a Brave Enough Bandcamp-oldala (link módhoz)
   bandcampAlbumId: "3819530810",            // a Bandcamp albumazonosítója (embed módhoz; a Share / Embed kódban: album=XXXXXXX)
-  price: 10000,                     // támogatás / lemez most
-  laterPrice: 12000,                // későbbi ár
+  price: 10000,                     // a kedvezményes ár (november 29-ig, az első 50 példányra; már lejárt)
+  laterPrice: 12000,                // a mostani ár
   foxpostFee: 1200,                 // Foxpost automatába
   homeDeliveryFee: 2500,            // Foxpost házhozszállítás
   totalCopies: 50,
   reserved: 0,                      // kézzel frissítsd, ahogy jönnek a foglalások (Apps Scripttel magától frissül)
   maxPerOrder: 5,                  // egy rendelésben maximum ennyi példány foglalható
   deadline: "2026-11-29",           // ezen a napon éjfélig kedvezményes az ár; utána is lehet foglalni, teljes áron
-  listeningPartyDate: "2026-12-22"            // a listening party napja, pl. "2026-12-12" (személyes átvétel); üresen hagyva a dátum kimarad a szövegből
+  listeningPartyDate: "2026-12-22",  // a listening party napja (személyes átvétel); üresen hagyva, vagy ha már elmúlt, a szöveg dátum nélküli
+  listeningPartyVenue: "Beat on the Brat Vinyl & Bar",
+  listeningPartyUrl: "https://www.facebook.com/events/2371029463650838/"  // a listening party Facebook-eseménye
 };
 </script>
 
@@ -341,11 +343,11 @@ const CONFIG = {
     <div>
       <h1>Brave Enough</h1>
       <p class="by">Az első nagylemezünk végre bakeliten</p>
-      <p class="sub" id="heroSub">Rendeld elő az 50 kedvezményes, számozott példány egyikét! </p>
+      <p class="sub" id="heroSub">Rendeld meg most a Brave Enough bakelitet!</p>
       <!-- <p class="sub">Gatefold kivitelt választottunk, a borító belső oldalán a dalszövegeket találjátok, Lázár Flóra csodálatos illusztrációival. Brown marbled vinyl lemez.</p> -->
       <!-- <p class="avail"><strong id="heroLeft">Még 40 példány elérhető</strong></p> -->
       <div class="countdown" id="countdown" role="timer" aria-label="Idő a kedvezmény végéig">
-        <p class="cd-label" id="cdLabel">Karácsonyra már nálad lehet, ha most előrendeled! Kedvezményes eddig:  </p>
+        <p class="cd-label" id="cdLabel"></p>
         <div class="cd-units" id="cdUnits">
           <div><b id="cdD">--</b><span>nap</span></div>
           <div><b id="cdH">--</b><span>óra</span></div>
@@ -353,7 +355,7 @@ const CONFIG = {
           <div><b id="cdS">--</b><span>mp</span></div>
         </div>
       </div>
-      <a class="btn" href="#foglalas">Előrendelem ✨</a>
+      <a class="btn" href="#foglalas">Megrendelem ✨</a>
     </div>
   </div>
 </header>
@@ -364,12 +366,12 @@ const CONFIG = {
     <!-- <h2>Egy éve jelent meg az első nagylemezünk</h2> -->
     <div class="about-text">
       <div>
-      <p>Nagy álmunk válik valóra azzal, hogy a <strong><em>Brave Enough</em></strong> című bemutatkozó nagylemezünk bakeliten is megjelenik! A gyártás már elindult, december elejére készülnek el a lemezek. Akkor lesz lehetőségetek személyes átvételre, de Foxposton is el tudjuk küldeni majd a rendelést. Köszönjük, ha támogattok minket a lemez előrendelésével!</p>
-      <p>A megjelenéshez egy <strong>bonus tracket</strong> is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal <strong>csak a vinylen lesz hallgatható</strong>…</p>
-      <a class="btn about-cta" href="#foglalas">Előrendelem 🤍</a>
+      <p>Nagy álmunk vált valóra azzal, hogy a <strong><em>Brave Enough</em></strong> című bemutatkozó nagylemezünk bakeliten is megjelent! A lemezek megérkeztek: átveheted személyesen, vagy Foxposttal küldjük. Köszönjük, ha támogattok minket!</p>
+      <p>A megjelenéshez egy <strong>bonus tracket</strong> is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal <strong>csak a vinylen hallgatható</strong>…</p>
+      <a class="btn about-cta" href="#foglalas">Megrendelem 🤍</a>
     </div>
     <div>
-      <p>A lemez <strong>gatefold</strong> kivitelben készül el, vagyis könyvszerűen kinyitható lesz: itt megtalálod az <strong>összes dalszöveget</strong>. Minden előrendelést számozunk egy matricával a fólián (#01–#50), így egy teljesen egyedi példány lehet a tied! Maga a bakelitlemez <strong>márványozott barna</strong> színben készül el, így ebből sem lesz két megegyező darab.</p>
+      <p>A lemez <strong>gatefold</strong> kivitelű, vagyis könyvszerűen kinyitható: itt megtalálod az <strong>összes dalszöveget</strong>. Maga a bakelitlemez <strong>márványozott barna</strong>, így nincs két egyforma darab.</p>
       <p>A lemez eredetileg tavaly novemberben jelent meg, az eredeti grafikát (ami a CD borító is) Bianka készítette. A vinylen való megjelenést <strong>új borítóval</strong> ünnepeljük, aminek csodaszép grafikáját Lázár Flóra készítette el. A keze nyomán megelevenedtek a lemez szereplői: virágok, madarak, rókák és farkasok táncolnak az illusztrációkon. <a href="https://www.instagram.com/flora.jz/" target="_blank" rel="noopener">Nézzétek meg más munkáit is!</a></p>
       </div>
       <div class="about-side">
@@ -436,15 +438,14 @@ const CONFIG = {
 
       <ul class="perks">
         <li><em>Brave Enough</em> gatefold, brown marbled 140 g vinyl</li>
-        <li>Limitált, számozott példányok (#01–#50), személyes köszönet</li>
         <li>Átvétel személyesen Budapesten, vagy szállítás Foxposttal</li>
       </ul>
 
       <!-- 200 lemez készült, ezért a szabad példányok számát és a hátralévő napokat nem mutatjuk -->
       <div class="copies">
-        <p><strong id="copiesLeft">Még 50 példány előrendelhető</strong></p>
+        <p><strong id="copiesLeft"></strong></p>
         <div class="tally" id="tally" aria-hidden="true"></div>
-        <p class="muted" id="deadlineText">November 29-ig</p>
+        <p class="muted" id="deadlineText"></p>
       </div>
 
       <!-- <ol class="steps">
@@ -521,13 +522,13 @@ const CONFIG = {
         <div class="total"><span>Fizetendő</span><strong id="total">10 000 Ft</strong></div>
         <button class="btn" type="submit" id="submitBtn">Tovább a fizetéshez</button>
         <p class="error hidden" id="formError" role="alert"></p>
-        <p class="fine">A lemezek várhatóan december elején érkeznek. A vásárlásról számlát állítunk ki. Magyarországon kívüli kiszállítás esetén keressetek külön üzenetben és megoldjuk!</p>
+        <p class="fine">A vásárlásról számlát állítunk ki. <span data-until="2026-12-27">Az ünnepek alatt leadott Foxpost-rendelések várhatóan karácsony után érkeznek meg.</span> Magyarországon kívüli kiszállítás esetén keressetek külön üzenetben és megoldjuk!</p>
       </form>
 
       <!-- 2. lépés: fizetés -->
       <div class="card hidden" id="payStep" tabindex="-1">
         <h3>Megvan a foglalásod, <span id="payName"></span>!</h3>
-        <p>Utald el a támogatást, és a közleménybe írd be a neved. Kapsz egy emailt a rendelésről, a befizetés beérkezése után pedig emailben visszaigazoljuk. A számlát decemberben, a lemezek elkészülésekor küldjük.</p>
+        <p>Utald el az összeget, és a közleménybe írd be a neved. Kapsz egy emailt a rendelésről, a befizetés beérkezése után pedig emailben visszaigazoljuk, és 1–2 munkanapon belül küldjük a számlát.</p>
         <p class="pay-status" id="payStatus" role="status"></p>
         <div class="total"><span>Összeg</span><strong id="payTotal"></strong></div>
         <a class="btn" id="revolutBtn" href="#" target="_blank" rel="noopener">Fizetés kártyával</a>
@@ -626,7 +627,9 @@ const CONFIG = {
   const deadline = new Date(CONFIG.deadline + "T23:59:59");
   const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
   const discountOver = daysLeft <= 0;  // a határidő után is lehet foglalni, de már teljes áron
-  if (discountOver) setText("heroSub", "Rendeld elő most, és karácsonyra már nálad lehet!");
+  // ideiglenes szövegek (data-until="ÉÉÉÉ-HH-NN"): az adott nap után eltűnnek
+  const todayStr = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
+  document.querySelectorAll("[data-until]").forEach(el => { if (todayStr > el.dataset.until) el.remove(); });
   setText("deadlineText", daysLeft > 1 ? `${daysLeft} napig kedvezményes`
     : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "");
   const tick = () => {
@@ -670,12 +673,20 @@ const CONFIG = {
     return ref && ref !== location.hostname ? ref : "közvetlen";
   })().slice(0, 200);
   const finder = $("foxpostFinder");
-  // személyes átvételnél: mikor és hol (a dátum a CONFIG.listeningPartyDate-ből, pl. „december 12.”)
+  // személyes átvételnél: a listening party-n (dátum, helyszín, esemény linkje a CONFIG-ból), vagy ha az már elmúlt, egyeztetve
   if (/^\d{4}-\d{2}-\d{2}$/.test(CONFIG.listeningPartyDate)) {
-    const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
-    const month = ["január", "február", "március", "április", "május", "június", "július",
-      "augusztus", "szeptember", "október", "november", "december"][m - 1];
-    setText("pickupNote", `Személyes átvétel a listening party-n (${month} ${d}.) vagy esetleg egyénileg egyeztetve.`);
+    const note = $("pickupNote");
+    if (todayStr > CONFIG.listeningPartyDate) {
+      note.textContent = "Személyes átvétel Budapesten, egyénileg egyeztetett időpontban.";
+    } else {
+      const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
+      const month = ["január", "február", "március", "április", "május", "június", "július",
+        "augusztus", "szeptember", "október", "november", "december"][m - 1];
+      const where = [`${month} ${d}.`, CONFIG.listeningPartyVenue].filter(Boolean).join(", ");
+      note.textContent = `Személyes átvétel a listening party-n (${where}) vagy esetleg egyénileg egyeztetve. `;
+      if (CONFIG.listeningPartyUrl) note.append(Object.assign(document.createElement("a"),
+        { href: CONFIG.listeningPartyUrl, target: "_blank", rel: "noopener", textContent: "Az esemény a Facebookon" }));
+    }
   }
   const update = () => {
     $("pickupNote").classList.toggle("hidden", isFoxpost() || isHome());
@@ -786,7 +797,7 @@ const CONFIG = {
         data = readable;
         data.append("access_key", CONFIG.web3formsKey);
         data.append("subject", `${CONFIG.formSubject} – ${form.nev.value.trim()}`);
-        data.append("from_name", "Brave Enough előrendelés");
+        data.append("from_name", "Brave Enough rendelés");
       } else {
         url = "https://formspree.io/f/" + CONFIG.formspreeId;
         data.append("_subject", `${CONFIG.formSubject} – ${form.nev.value.trim()}`);
