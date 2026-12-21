@@ -270,6 +270,19 @@ const CONFIG = {
   .option .cost { margin-left: auto; color: var(--bark); white-space: nowrap; }
   .option-note { font-size: .88rem; color: var(--bark); margin: 4px 0 0; }
   .hidden { display: none !important; }
+
+  /* ünnepi szállítási értesítő a jobb alsó sarokban */
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 50; width: min(340px, calc(100vw - 32px));
+    background: var(--paper); color: var(--umber); border: 1px solid var(--rule); border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(43, 28, 16, .18); padding: 18px 20px 16px; font-size: .95rem; line-height: 1.5;
+    opacity: 0; transform: translateY(16px); transition: opacity .35s ease, transform .35s ease;
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .toast-title { font: italic 400 1.4rem/1.2 var(--display); margin: 0 28px .45rem 0; }
+  .toast p { margin: 0 0 .9rem; }
+  .toast-x { position: absolute; top: 8px; right: 8px; padding: 6px; line-height: 1; font-size: 1rem; background: none; border: 0; color: var(--bark); cursor: pointer; }
+  .toast-ok { display: block; margin-left: auto; font: 700 .9rem/1 var(--body); background: var(--umber); color: var(--linen); border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; }
   .addr { display: grid; grid-template-columns: 9rem 1fr; gap: 8px; margin-bottom: 8px; }
   .field .opt { font-weight: 400; color: var(--bark); }
   .check { display: flex !important; align-items: center; gap: 10px; font-weight: 400 !important; cursor: pointer; }
@@ -321,6 +334,7 @@ const CONFIG = {
     .faq .wrap, .support-grid { grid-template-columns: 1fr; gap: 24px; }
     .support-grid { gap: 40px; }
     .mockup-wrap { position: static; height: auto; }
+    .toast { left: 16px; right: 16px; bottom: 16px; width: auto; }
     .card { padding: 22px 18px; }
     .support { padding: 72px 0; }
     .gallery { padding: 32px 0; gap: 16px; --gap: 10px; }
@@ -330,6 +344,7 @@ const CONFIG = {
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .slides, .slides > * { transition: none; }
+    .toast { transition: none; }
   }
 </style>
 </head>
@@ -366,7 +381,7 @@ const CONFIG = {
     <!-- <h2>Egy éve jelent meg az első nagylemezünk</h2> -->
     <div class="about-text">
       <div>
-      <p>Nagy álmunk vált valóra azzal, hogy a <strong><em>Brave Enough</em></strong> című bemutatkozó nagylemezünk bakeliten is megjelent! A lemezek megérkeztek: átveheted személyesen december 22-én, vagy Foxposttal küldjük karácsony utánra. Köszönjük, ha támogattok minket!</p>
+      <p>Nagy álmunk vált valóra azzal, hogy a <strong><em>Brave Enough</em></strong> című bemutatkozó nagylemezünk bakeliten is megjelent! A lemezek megérkeztek<span data-until="2026-12-22">: átveheted személyesen december 22-én, vagy Foxposttal küldjük karácsony utánra.</span><span data-from="2026-12-23">, Foxposttal küldjük el neked.</span> Köszönjük, ha támogattok minket!</p>
       <p>A megjelenéshez egy <strong>bonus tracket</strong> is rögzítettünk: egy olyan dalt, ami már az eredeti megjelenésre is majdnem rákerült. Egy take-ben rögzítettük Bianka gitárját és éneket, intim és lírai hatást adva. Ez a dal <strong>csak a vinylen hallgatható</strong>…</p>
       <a class="btn about-cta" href="#foglalas">Megrendelem 🤍</a>
     </div>
@@ -438,7 +453,8 @@ const CONFIG = {
 
       <ul class="perks">
         <li><em>Brave Enough</em> gatefold, brown marbled 140 g vinyl</li>
-        <li>Átvétel személyesen Budapesten, vagy szállítás Foxposttal</li>
+        <li data-until="2026-12-22">Átvétel személyesen Budapesten, vagy szállítás Foxposttal</li>
+        <li data-from="2026-12-23">Szállítás Foxposttal, automatába vagy házhoz</li>
       </ul>
 
       <!-- 200 lemez készült, ezért a szabad példányok számát és a hátralévő napokat nem mutatjuk -->
@@ -522,7 +538,7 @@ const CONFIG = {
         <div class="total"><span>Fizetendő</span><strong id="total">10 000 Ft</strong></div>
         <button class="btn" type="submit" id="submitBtn">Tovább a fizetéshez</button>
         <p class="error hidden" id="formError" role="alert"></p>
-        <p class="fine">A vásárlásról számlát állítunk ki. <span data-until="2026-12-27">Az ünnepek alatt leadott Foxpost-rendelések várhatóan karácsony után érkeznek meg.</span> Magyarországon kívüli kiszállítás esetén keressetek külön üzenetben és megoldjuk!</p>
+        <p class="fine">A vásárlásról számlát állítunk ki. <span data-until="2026-12-27">A december 27-ig leadott rendeléseket a két ünnep között adjuk fel, így szilveszterre megérkeznek; az ezután leadott rendelések az új évben érkeznek.</span><span data-from="2026-12-28" data-until="2027-01-01">A most leadott rendeléseket az új évben adjuk fel.</span> Magyarországon kívüli kiszállítás esetén keressetek külön üzenetben és megoldjuk!</p>
       </form>
 
       <!-- 2. lépés: fizetés -->
@@ -585,6 +601,15 @@ const CONFIG = {
   </div>
 </footer>
 
+<!-- ünnepi szállítási értesítő: a data-until / data-from dátumok szerint jelenik meg, látogatónként egyszer -->
+<aside class="toast hidden" id="holidayToast" data-until="2027-01-01" aria-labelledby="toastTitle">
+  <button class="toast-x" type="button" aria-label="Bezárás">✕</button>
+  <p class="toast-title" id="toastTitle">Ünnepi szállítás</p>
+  <p data-until="2026-12-27">A december 27-ig leadott rendeléseket a két ünnep között adjuk fel, így szilveszterre megérkeznek. Az ezután leadott rendelések az új évben érkeznek.</p>
+  <p data-from="2026-12-28">A most leadott rendeléseket az új évben adjuk fel.</p>
+  <button class="toast-ok" type="button">Rendben</button>
+</aside>
+
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -627,9 +652,35 @@ const CONFIG = {
   const deadline = new Date(CONFIG.deadline + "T23:59:59");
   const daysLeft = Math.ceil((deadline - new Date()) / 864e5);
   const discountOver = daysLeft <= 0;  // a határidő után is lehet foglalni, de már teljes áron
-  // ideiglenes szövegek (data-until="ÉÉÉÉ-HH-NN"): az adott nap után eltűnnek
+  // ideiglenes szövegek (budapesti idő szerint): data-until="ÉÉÉÉ-HH-NN" az adott nap után, data-from előtte tűnik el
   const todayStr = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Budapest" });
-  document.querySelectorAll("[data-until]").forEach(el => { if (todayStr > el.dataset.until) el.remove(); });
+  document.querySelectorAll("[data-until], [data-from]").forEach(el => {
+    const { until, from } = el.dataset;
+    if ((until && todayStr > until) || (from && todayStr < from)) el.remove();
+  });
+
+  // ünnepi szállítási értesítő: másfél másodperc után beúszik; bezárás után ugyanazt a szöveget nem mutatjuk újra
+  const toast = $("holidayToast");
+  if (toast) {
+    const key = "holidayToast-" + (toast.querySelector("p[data-from]") ? "b" : "a");
+    let seen = false;
+    try { seen = localStorage.getItem(key) === "1"; } catch (e) {}
+    if (!seen) {
+      const onKey = e => { if (e.key === "Escape") close(); };
+      const close = () => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.classList.add("hidden"), 350);
+        document.removeEventListener("keydown", onKey);
+        try { localStorage.setItem(key, "1"); } catch (e) {}
+      };
+      toast.querySelectorAll("button").forEach(b => b.addEventListener("click", close));
+      setTimeout(() => {
+        toast.classList.remove("hidden");
+        requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add("show")));
+        document.addEventListener("keydown", onKey);
+      }, 1500);
+    }
+  }
   setText("deadlineText", daysLeft > 1 ? `${daysLeft} napig kedvezményes`
     : daysLeft === 1 ? "Ma zárul a kedvezmény!" : "");
   const tick = () => {
@@ -677,7 +728,15 @@ const CONFIG = {
   if (/^\d{4}-\d{2}-\d{2}$/.test(CONFIG.listeningPartyDate)) {
     const note = $("pickupNote");
     if (todayStr > CONFIG.listeningPartyDate) {
-      note.textContent = "Személyes átvétel Budapesten, egyénileg egyeztetett időpontban.";
+      // a listening party után csak szállítás választható; személyes átvétel csak egyedi kérésre
+      const pickup = form.querySelector('input[name="atvetel"][value="Személyesen Budapesten"]');
+      pickup.closest("label").classList.add("hidden");
+      pickup.disabled = true;
+      form.querySelector('input[name="atvetel"][value="Foxpost automata"]').checked = true;
+      note.textContent = "Személyes átvételre egyedi kérés esetén van lehetőség: írj nekünk a ";
+      note.append(Object.assign(document.createElement("a"),
+        { href: "mailto:" + CONFIG.contactEmail, textContent: CONFIG.contactEmail }), " címre.");
+      note.dataset.always = "";
     } else {
       const [, m, d] = CONFIG.listeningPartyDate.split("-").map(Number);
       const month = ["január", "február", "március", "április", "május", "június", "július",
@@ -689,7 +748,7 @@ const CONFIG = {
     }
   }
   const update = () => {
-    $("pickupNote").classList.toggle("hidden", isFoxpost() || isHome());
+    $("pickupNote").classList.toggle("hidden", !("always" in $("pickupNote").dataset) && (isFoxpost() || isHome()));
     $("foxpostField").classList.toggle("hidden", !isFoxpost());
     if (isFoxpost() && !finder.src) finder.src = finder.dataset.src;  // csak akkor töltjük be, ha kell
     $("homeField").classList.toggle("hidden", !isHome());

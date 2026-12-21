@@ -23,7 +23,8 @@ const SETTINGS = {
   listeningPartyVenue: "Beat on the Brat Vinyl & Bar, Budapest, Frankel Leó út 14, 1027",
   listeningPartyVenueUrl: "https://maps.app.goo.gl/JcUQV6U7fDCmNQ4i7",
   listeningPartyUrl: "https://www.facebook.com/events/2371029463650838/",
-  holidayShippingUntil: "2026-12-27", // eddig a napig a Foxpost-feladásnál jelezzük, hogy a csomag karácsony után érkezik
+  holidayShipBy: "2026-12-27",       // eddig a napig: „a két ünnep között adjuk fel, szilveszterre megérkezik”
+  holidayEnd: "2027-01-01",          // holidayShipBy után eddig a napig: „az új évben adjuk fel”; utána nincs ünnepi mondat
   paymentDays: 7,                     // ennyi nap van az utalásra (ÁSZF 4. pont)
   beneficiary: "Martos Domonkos",
   iban: "HU46117730540127238700000000",
@@ -312,9 +313,11 @@ function paidMail_(o) {
 
 // hogyan jut el a lemez a vevőhöz, az átvételi mód szerint (a DELIVERY_FEES kulcsai)
 function handover_(o) {
-  const holiday = today_() <= SETTINGS.holidayShippingUntil ? " Az ünnepek miatt a csomag várhatóan karácsony után érkezik meg." : "";
-  if (o.delivery === "Foxpost automata") return "feladjuk a lemezt a választott Foxpost automatába." + holiday;
-  if (o.delivery === "Foxpost házhozszállítás") return "feladjuk a lemezt a megadott címre." + holiday;
+  const today = today_();
+  const holiday = today <= SETTINGS.holidayShipBy ? " – a két ünnep között, így szilveszterre megérkezik"
+    : today <= SETTINGS.holidayEnd ? " – az ünnepek miatt az új évben" : "";
+  if (o.delivery === "Foxpost automata") return `feladjuk a lemezt a választott Foxpost automatába${holiday}.`;
+  if (o.delivery === "Foxpost házhozszállítás") return `feladjuk a lemezt a megadott címre${holiday}.`;
 
   // személyes átvétel: a listening party-n, vagy ha az már elmúlt (vagy nincs megadva), egyeztetett időpontban
   const party = /^\d{4}-\d{2}-\d{2}$/.test(SETTINGS.listeningPartyDate) && today_() <= SETTINGS.listeningPartyDate;
